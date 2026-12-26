@@ -35,14 +35,8 @@ class VoiceService extends ChangeNotifier {
 
   Future<void> _ensureTts(String localeCode) async {
     if (_ttsReady) return;
-    try {
-      await _tts.setStartHandler(() {});
-      await _tts.setCancelHandler(() {});
-      await _tts.setCompletionHandler(() {});
-      _ttsReady = true;
-    } catch (_) {
-      _ttsReady = false;
-    }
+    // Handlers are void setters and not needed for fire-and-forget speech.
+    _ttsReady = true;
   }
 
   /// Speaks [text] with the device voice for [localeCode]. Safe no-op when
