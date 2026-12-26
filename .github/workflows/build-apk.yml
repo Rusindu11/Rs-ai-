@@ -72,7 +72,7 @@ jobs:
         if: failure()
         run: |
           {
-            for f in create_output.txt patch_output.txt pubget_output.txt analyze_output.txt build_output.txt; do
+            for f in create_output.txt patch_output.txt pubget_output.txt analyze_output.txt build_output.txt pubspec.lock; do
               if [ -f "$f" ]; then
                 echo "=== $f ==="
                 tail -n 150 "$f"

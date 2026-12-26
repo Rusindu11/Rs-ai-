@@ -97,13 +97,17 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
     final app = context.read<AppState>();
     final t = app.strings;
     try {
-      final res = await FilePicker.pickFiles();
-      final path = res?.files.single.path;
+      final files = await FilePicker.pickFiles();
+      final picked = files.isNotEmpty ? files.first : null;
+      final path = picked?.path;
       if (path == null || path.isEmpty) {
         _snack(t.importFailed, error: true);
         return;
       }
-      final name = path.split(Platform.pathSeparator).last;
+      final pickedName = picked?.name ?? '';
+      final name = pickedName.isNotEmpty
+          ? pickedName
+          : path.split(Platform.pathSeparator).last;
       final m = ImportedModel(
         id: 'm${DateTime.now().millisecondsSinceEpoch}',
         name: name,
