@@ -191,6 +191,11 @@ class S {
   String get replyDelay => _pick('Delay between replies', 'Replies අතරේ ප්‍රමාදය', 'பதில்களுக்கு இடையில் தாமதம்');
   String get maxTurnsSetting => _pick('Max chat turns', 'උපරිම chat turns', 'அதிகபட்ச chat turns');
   String get about => _pick('About', 'About එක', 'About');
+  String get privacyPolicy => _pick('Privacy policy', 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය', 'தனியுரிமைக் கொள்கை');
+  String get privacySummary => _pick(
+      'No data leaves your phone — see the full policy',
+      'ඔබේ දත්ත ෆෝන් එකෙන් පිටතට යන්නේ නෑ — සම්පූර්ණ policy එක බලන්න',
+      'உங்கள் தரவு போனில் இருந்து வெளியே செல்லாது — முழு கொள்கையை பாருங்கள்');
   String get aboutText => _pick(
       'Two AI agents chat with each other fully on your device. No API keys, no cloud, no tracking. MIT licensed.',
       'AI agents දෙදෙනෙක් ඔබේ device එකේම එකිනෙකා සමඟ කතා කරනවා. API keys නෑ, cloud නෑ, tracking නෑ. MIT license.',

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 - 2026-12-26
+
+- 🛡️ In-app privacy policy screen (Settings → Privacy policy) in English, සිංහල and தமிழ், plus PRIVACY_POLICY.md in the repository — required groundwork for a future Play Store listing.
+
 ## 1.3.0 - 2026-12-26
 
 - 📦 Model catalog expanded from 5 to 9 verified entries: added SmolLM2 1.7B (~1.1 GB), SmolLM3 3B (~1.9 GB, newest HuggingFace release), Llama 3.2 3B (~2.0 GB) and Qwen3 4B (~2.5 GB, best on-device quality). All files verified against Hugging Face.

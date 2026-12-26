@@ -122,6 +122,8 @@ then streams `engine.create(...)` token-by-token into the last chat bubble. When
 - The very small "quick test" model exists to verify the pipeline fast; use 0.6B+ for real conversations.
 - The `hf://` catalog entries mirror popular repos; if Hugging Face renames a file, the download will show a clear error — you can import any GGUF manually.
 
-## 📄 License
+## 📄 License & privacy
 
 MIT — see [LICENSE](LICENSE). Model weights remain under their own licenses (listed in the catalog above).
+
+**Privacy:** the app collects nothing — see [PRIVACY_POLICY.md](PRIVACY_POLICY.md) (also readable in-app via Settings → Privacy policy).

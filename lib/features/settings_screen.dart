@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/app_state.dart';
 import '../core/app_theme.dart';
 import '../core/models.dart';
+import 'privacy_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -202,6 +203,26 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined, color: kSeedColor),
+                  title: Text(t.privacyPolicy, style: const TextStyle(fontSize: 14)),
+                  subtitle: Text(t.privacySummary, style: const TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PrivacyScreen(localeCode: s.localeCode),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -218,7 +239,7 @@ class SettingsScreen extends StatelessWidget {
                   Text(t.aboutText, style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   Text(
-                    'v1.0.0 · Flutter + llama.cpp · MIT',
+                    'v1.4.0 · Flutter + llama.cpp · MIT',
                     style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
