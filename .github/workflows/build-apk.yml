@@ -9,6 +9,8 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,6 +54,26 @@ jobs:
           tail -n 160 build_output.txt >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit $CODE
+
+      - name: Report build errors into the repo (readable via git)
+        if: failure()
+        run: |
+          {
+            echo "=== flutter analyze (tail) ==="
+            tail -n 120 analyze_output.txt 2>/dev/null || true
+            echo ""
+            echo "=== flutter build apk (tail) ==="
+            tail -n 250 build_output.txt 2>/dev/null || true
+          } > build_error.txt
+          git config user.name "ci-report-bot"
+          git config user.email "ci-report-bot@users.noreply.github.com"
+          git add build_error.txt
+          if git diff --cached --quiet; then
+            echo "Nothing new to report"
+          else
+            git commit -m "CI: build error report [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
 
       - name: Upload build log artifact
         if: always()
