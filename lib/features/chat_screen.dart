@@ -1,0 +1,611 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:llamadart/llamadart.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../core/app_state.dart';
+import '../core/app_theme.dart';
+import '../core/models.dart';
+import '../core/persona_presets.dart';
+import '../data/llm_engine_service.dart';
+import '../data/model_catalog.dart';
+
+/// The live AI <-> AI chat room. Agents take turns automatically; the loop is
+/// implemented with stream subscriptions so it can be paused / skipped / stopped.
+
+class ChatScreen extends StatefulWidget {
+  final ChatRoom room;
+
+  const ChatScreen({super.key, required this.room});
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final ScrollController _scroll = ScrollController();
+  final TextEditingController _input = TextEditingController();
+  StreamSubscription<String>? _sub;
+
+  bool _running = false;
+  bool _paused = false;
+  bool _stopping = false;
+  bool _generating = false;
+  bool _turnActive = false;
+  int _aiTurns = 0;
+  String? _generatingAgentName;
+
+  // model phases: 'demo' | 'loading' | 'ready' | 'error'
+  String _modelPhase = 'demo';
+  double? _modelProgress;
+  String? _errorMsg;
+
+  AppState get _app => context.read<AppState>();
+
+  String? _resolveSource() =>
+      resolveModelSource(_app.settings.defaultModelId, _app.settings.importedModels);
+
+  bool get _isDemo => _resolveSource() == null;
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  // ---------- scroll ----------
+  void _scrollBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  // ---------- model ----------
+  Future<bool> _ensureModel(String source) async {
+    final svc = LlmEngineService.instance;
+    if (svc.isModelLoaded && svc.loadedKey == source) {
+      setState(() => _modelPhase = 'ready');
+      return true;
+    }
+    setState(() {
+      _modelPhase = 'loading';
+      _modelProgress = null;
+      _errorMsg = null;
+    });
+    try {
+      await svc.loadModel(
+        source,
+        contextSize: _app.settings.contextSize,
+        onProgress: (f) {
+          if (mounted) setState(() => _modelProgress = f);
+        },
+      );
+      if (mounted) setState(() => _modelPhase = 'ready');
+      return true;
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _modelPhase = 'error';
+          _errorMsg = e.toString();
+        });
+      }
+      return false;
+    }
+  }
+
+  // ---------- the AI <-> AI loop ----------
+  Future<void> _startLoop() async {
+    if (_running || _turnActive) return;
+    final source = _resolveSource();
+    if (source != null) {
+      final ok = await _ensureModel(source);
+      if (!mounted) return;
+      if (!ok) return;
+    } else {
+      setState(() => _modelPhase = 'demo');
+    }
+    setState(() {
+      _running = true;
+      _paused = false;
+      _stopping = false;
+    });
+    _nextTurn();
+  }
+
+  void _nextTurn() {
+    if (!_running || _paused || _stopping || _turnActive) return;
+    if (_aiTurns >= _app.settings.maxTurns) {
+      _stopLoopInternal(limitReached: true);
+      return;
+    }
+    final room = widget.room;
+    final agents = room.agents;
+    if (agents.isEmpty) {
+      _stopLoopInternal();
+      return;
+    }
+    var nextIndex = 0;
+    if (room.messages.isNotEmpty) {
+      final last = room.messages.last;
+      final i = agents.indexWhere((a) => a.id == last.senderId);
+      if (i >= 0) nextIndex = (i + 1) % agents.length;
+    }
+    _generateTurn(agents[nextIndex]);
+  }
+
+  Future<void> _generateTurn(AgentProfile agent) async {
+    if (_turnActive || !_running) return;
+    final demo = _isDemo;
+    final pending = ChatMessage(
+      id: 'msg_${DateTime.now().millisecondsSinceEpoch}_${agent.id}',
+      senderId: agent.id,
+      senderName: agent.name,
+      colorValue: agent.colorValue,
+      text: '',
+      createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      isDemo: demo,
+    );
+    setState(() {
+      widget.room.messages.add(pending);
+      _generating = true;
+      _generatingAgentName = agent.name;
+      _turnActive = true;
+    });
+    _scrollBottom();
+
+    try {
+      Stream<String> stream;
+      if (demo) {
+        stream = _demoStream(agent);
+      } else {
+        stream = LlmEngineService.instance.generateStream(
+          _buildContext(agent),
+          GenerationParams(
+            maxTokens: _app.settings.maxTokensPerReply,
+            temp: _app.settings.temperature,
+          ),
+        );
+      }
+      _sub = stream.listen(
+        (piece) {
+          if (piece.isEmpty) return;
+          setState(() => pending.text += piece);
+          _scrollBottom();
+        },
+        onError: (Object e) => _handleError(e.toString(), agent),
+        onDone: () => _endTurnNow(agent),
+      );
+    } catch (e) {
+      _handleError(e.toString(), agent);
+    }
+  }
+
+  List<LlamaChatMessage> _buildContext(AgentProfile agent) {
+    final msgs = <LlamaChatMessage>[
+      LlamaChatMessage.fromText(
+        role: LlamaChatRole.system,
+        text:
+            '${agent.systemPrompt}\n\nYou are "${agent.name}" in a live group chat with other AI agents and a human user. '
+            'Reply in the same language the conversation is in (if they write in Sinhala, reply in Sinhala). '
+            'Keep replies short (under 80 words) and never repeat your own previous reply.',
+      ),
+    ];
+    // Drop the agent's own empty pending message, then keep the recent window.
+    final transcript = widget.room.messages
+        .where((m) => !(m.senderId == agent.id && m.text.trim().isEmpty))
+        .toList();
+    final trimmed =
+        transcript.length > 24 ? transcript.sublist(transcript.length - 24) : transcript;
+    for (final m in trimmed) {
+      if (m.senderId == agent.id) {
+        msgs.add(LlamaChatMessage.fromText(role: LlamaChatRole.assistant, text: m.text));
+      } else {
+        msgs.add(LlamaChatMessage.fromText(role: LlamaChatRole.user, text: '${m.senderName}: ${m.text}'));
+      }
+    }
+    return msgs;
+  }
+
+  Stream<String> _demoStream(AgentProfile agent) async* {
+    final others = widget.room.messages.where((m) => m.senderId != agent.id).toList();
+    final last = others.isEmpty ? '' : others.last.text;
+    final line = demoReply(agent.personaKey, _app.settings.localeCode, last, agent.name);
+    for (final ch in line.runes) {
+      await Future.delayed(const Duration(milliseconds: 14));
+      yield String.fromCharCode(ch);
+    }
+  }
+
+  // ---------- turn completion ----------
+  void _endTurnNow(AgentProfile agent) {
+    if (!_turnActive) return;
+    _turnActive = false;
+    _sub = null;
+    final msgs = widget.room.messages;
+    if (msgs.isNotEmpty && msgs.last.senderId == agent.id && msgs.last.text.trim().isEmpty) {
+      msgs.removeLast();
+    }
+    setState(() {
+      _generating = false;
+      _generatingAgentName = null;
+      _aiTurns++;
+    });
+    _app.touchRoom(widget.room);
+    _continueLoop();
+  }
+
+  Future<void> _continueLoop() async {
+    if (!mounted || !_running || _paused || _stopping) return;
+    if (_aiTurns >= _app.settings.maxTurns) {
+      _stopLoopInternal(limitReached: true);
+      return;
+    }
+    await Future.delayed(Duration(milliseconds: _app.settings.replyDelayMs));
+    if (!mounted || !_running || _paused || _stopping) return;
+    _nextTurn();
+  }
+
+  void _handleError(String msg, AgentProfile agent) {
+    if (!_turnActive) return;
+    _turnActive = false;
+    _sub = null;
+    final msgs = widget.room.messages;
+    if (msgs.isNotEmpty && msgs.last.senderId == agent.id && msgs.last.text.trim().isEmpty) {
+      msgs.removeLast();
+    }
+    setState(() {
+      _generating = false;
+      _generatingAgentName = null;
+      _running = false;
+    });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: Theme.of(context).colorScheme.error),
+    );
+  }
+
+  // ---------- controls ----------
+  void _togglePause() {
+    if (!_running) return;
+    setState(() => _paused = !_paused);
+    if (!_paused) _nextTurn();
+  }
+
+  void _stopLoopInternal({bool limitReached = false}) {
+    setState(() {
+      _running = false;
+      _paused = false;
+      _stopping = false;
+    });
+    if (limitReached && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.read<AppState>().strings.limitReached)));
+    }
+  }
+
+  void _stop() {
+    _stopping = true;
+    if (_turnActive) {
+      _sub?.cancel();
+      _sub = null;
+      _turnActive = false;
+    }
+    final msgs = widget.room.messages;
+    if (msgs.isNotEmpty && !msgs.last.isUser && msgs.last.text.trim().isEmpty) {
+      msgs.removeLast();
+    }
+    setState(() {
+      _generating = false;
+      _generatingAgentName = null;
+      _running = false;
+      _paused = false;
+      _stopping = false;
+    });
+  }
+
+  void _skipTurn() {
+    if (!_turnActive) return;
+    final name = _generatingAgentName;
+    _sub?.cancel();
+    _sub = null;
+    AgentProfile? agent;
+    for (final a in widget.room.agents) {
+      if (a.name == name) agent = a;
+    }
+    if (agent != null) {
+      _endTurnNow(agent);
+    } else {
+      _turnActive = false;
+      setState(() {
+        _generating = false;
+        _generatingAgentName = null;
+      });
+    }
+  }
+
+  Future<void> _sendUserMessage() async {
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    _input.clear();
+    final t = _app.strings;
+    widget.room.messages.add(ChatMessage(
+      id: 'msg_${DateTime.now().millisecondsSinceEpoch}_user',
+      senderId: 'user',
+      senderName: t.you,
+      colorValue: kSeedColor.value,
+      text: text,
+      createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      isUser: true,
+    ));
+    _app.touchRoom(widget.room);
+    setState(() {});
+    _scrollBottom();
+    if (!_running && !_turnActive) {
+      _startLoop();
+    }
+  }
+
+  void _exportChat() {
+    final t = _app.strings;
+    final buf = StringBuffer();
+    buf.writeln('${widget.room.title} — ${t.appName}');
+    buf.writeln('');
+    for (final m in widget.room.messages) {
+      buf.writeln('[${m.senderName}] ${m.text}');
+    }
+    Share.share(buf.toString());
+  }
+
+  // ---------- UI ----------
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final t = app.strings;
+    final room = widget.room;
+    final modelName = resolveModelName(
+      app.settings.defaultModelId,
+      app.settings.importedModels,
+      app.settings.localeCode,
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(room.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Row(
+              children: [
+                Icon(_isDemo ? Icons.toys_outlined : Icons.memory, size: 13, color: _isDemo ? Theme.of(context).colorScheme.tertiary : Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 4),
+                Text(
+                  _isDemo ? t.demoMode : modelName,
+                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                Text(
+                  '  ·  ${(_app.settings.maxTurns - _aiTurns).clamp(0, 999999)} ${t.turnsLeft}',
+                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          if (_modelPhase == 'loading') const SizedBox(width: 8),
+          IconButton(
+            tooltip: _paused ? t.resume : t.pause,
+            icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+            onPressed: _running ? _togglePause : null,
+          ),
+          IconButton(
+            tooltip: t.skipTurn,
+            icon: const Icon(Icons.skip_next),
+            onPressed: _turnActive ? _skipTurn : null,
+          ),
+          IconButton(
+            tooltip: t.stop,
+            icon: const Icon(Icons.stop),
+            onPressed: (_running || _turnActive) ? _stop : null,
+          ),
+          IconButton(
+            tooltip: t.exportChat,
+            icon: const Icon(Icons.ios_share),
+            onPressed: room.messages.isEmpty ? null : _exportChat,
+          ),
+        ],
+        bottom: _modelPhase == 'loading'
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(4),
+                child: LinearProgressIndicator(value: _modelProgress),
+              )
+            : null,
+      ),
+      body: Column(
+        children: [
+          if (_isDemo && room.messages.isEmpty)
+            SafeArea(
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(t.demoModeHint, style: const TextStyle(fontSize: 12))),
+                  ],
+                ),
+              ),
+            ),
+          Expanded(
+            child: room.messages.isEmpty
+                ? Center(
+                    child: Text(
+                      t.emptyRoomHint,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    itemCount: room.messages.length,
+                    itemBuilder: (context, i) => _bubble(room.messages[i]),
+                  ),
+            ),
+          if (_generating && _generatingAgentName != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 14, height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$_generatingAgentName ${t.thinking}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          if (!_running && !_turnActive)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _modelPhase == 'loading' ? null : _startLoop,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(t.startChat),
+                ),
+              ),
+            ),
+          if (_modelPhase == 'error' && _errorMsg != null)
+            SafeArea(
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${t.modelLoadFailed}: ${_errorMsg!}',
+                        style: const TextStyle(fontSize: 12), maxLines: 3, overflow: TextOverflow.ellipsis),
+                    Text(t.suggestModelManager, style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _sendUserMessage(),
+                      decoration: InputDecoration(hintText: t.typeMessage),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: t.send,
+                    icon: const Icon(Icons.send),
+                    onPressed: _sendUserMessage,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(ChatMessage m) {
+    final theme = Theme.of(context);
+    final isUser = m.isUser;
+    final color = Color(m.colorValue);
+    final empty = m.text.isEmpty;
+
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+        decoration: BoxDecoration(
+          color: isUser
+              ? theme.colorScheme.primaryContainer
+              : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(isUser ? 16 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 16),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!isUser)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: CircleAvatar(radius: 8, backgroundColor: color),
+                  ),
+                Text(
+                  m.senderName,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isUser ? theme.colorScheme.onPrimaryContainer : color,
+                  ),
+                ),
+                if (m.isDemo)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(
+                      '· DEMO',
+                      style: TextStyle(fontSize: 10, color: theme.colorScheme.tertiary),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            empty
+                ? Text('…', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
+                : SelectableText(
+                    m.text,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: isUser ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurface,
+                    ),
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+}
