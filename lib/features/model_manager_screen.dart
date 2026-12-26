@@ -97,7 +97,7 @@ class _ModelManagerScreenState extends State<ModelManagerScreen> {
     final app = context.read<AppState>();
     final t = app.strings;
     try {
-      final res = await FilePicker.platform.pickFiles();
+      final res = await FilePicker.pickFiles();
       final path = res?.files.single.path;
       if (path == null || path.isEmpty) {
         _snack(t.importFailed, error: true);
