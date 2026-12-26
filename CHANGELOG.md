@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 - 2026-12-26
+
+- 🎤 Voice pack: on-device TTS reads agent replies aloud (toggle in chat/settings) and voice input via the mic button (speech_to_text). RECORD_AUDIO permission added.
+- ⚖️ Moderator: optional referee agent reviews the debate every 6 turns and announces the current winner (gold-styled messages).
+- 📖 Story mode: agents co-write a collaborative story instead of debating.
+- 🎲 Topics library: 10 built-in conversation starters + surprise-topic dice, localized in EN/සිංහල/தமிழ்.
+- 🌍 Tamil (தமிழ்) UI language added.
+- 🎨 Custom launcher icon + splash screen applied by the CI patch script.
+- 🚀 CI now updates a login-free `latest` prerelease with the APK on every push; `v*` tags create stable releases.
+
 ## 1.0.0 - 2026-12-26
 
 First release.

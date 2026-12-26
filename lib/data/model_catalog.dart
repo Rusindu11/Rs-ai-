@@ -95,7 +95,7 @@ String? resolveModelSource(String defaultModelId, List<ImportedModel> imports) {
 /// Human-readable name for the active model.
 String resolveModelName(String defaultModelId, List<ImportedModel> imports, String localeCode) {
   if (defaultModelId.isEmpty) {
-    return localeCode == 'si' ? 'ඩිමෝ' : 'Demo';
+    return localeCode == 'si' ? 'ඩිමෝ' : (localeCode == 'ta' ? 'டெமோ' : 'Demo');
   }
   if (defaultModelId.startsWith('imp:')) {
     final id = defaultModelId.substring(4);
@@ -105,7 +105,10 @@ String resolveModelName(String defaultModelId, List<ImportedModel> imports, Stri
     return 'imported';
   }
   for (final m in kModelCatalog) {
-    if (m.id == defaultModelId) return localeCode == 'si' ? m.nameSi : m.nameEn;
+    if (m.id == defaultModelId) {
+      if (localeCode == 'si') return m.nameSi;
+      return m.nameEn;
+    }
   }
   return defaultModelId;
 }

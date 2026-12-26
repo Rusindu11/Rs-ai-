@@ -1,6 +1,7 @@
 /// Built-in agent persona presets. System prompts are intentionally English
 /// (best small-model performance) but always instruct the agent to mirror the
-/// language of the conversation, so Sinhala conversations get Sinhala replies.
+/// language of the conversation, so Sinhala/Tamil conversations get replies
+/// in the same language.
 
 class PersonaPreset {
   final String key;
@@ -9,6 +10,7 @@ class PersonaPreset {
   final String promptEn;
   final List<String> demoEn;
   final List<String> demoSi;
+  final List<String> demoTa;
 
   const PersonaPreset({
     required this.key,
@@ -17,6 +19,7 @@ class PersonaPreset {
     required this.promptEn,
     required this.demoEn,
     required this.demoSi,
+    this.demoTa = const <String>[],
   });
 }
 
@@ -36,6 +39,10 @@ const List<PersonaPreset> kPersonaPresets = [
       'රසවත් අදහසක්! ඒත් මම විරුද්ධ පැත්තෙන් හිතලා බලන්නම් — සාක්ෂි වැඩි හරි අනෙක් පැත්තටම යනවා.',
       'ඔයාගේ වාදය තර්කනයට හරි, ඒත් එක උපකල්පනයක් තියෙනවා ඒක බිඳුවොත් ඔක්කොම වෙනස් වෙනවා.',
     ],
+    demoTa: [
+      'சுவாரஸ்யமான கருத்து! ஆனால் எதிர் பக்கம் நினைத்துப் பார்ப்பேன் — ஆதாரங்கள் அதிகம் மறுபக்கம் சார்ந்துள்ளன.',
+      'உங்கள் வாதம் தர்க்கத்துக்கு சரி, ஆனால் ஒரு அனுமானம் உள்ளது — அது உடைந்தால் எல்லாம் மாறும்.',
+    ],
   ),
   PersonaPreset(
     key: 'comedian',
@@ -51,6 +58,10 @@ const List<PersonaPreset> kPersonaPresets = [
     demoSi: [
       'අනේ යාළුවෝ! මේ කතාව අපේ match එක වගේ — ඕන එකක් විකාර කරනවා, කිසිවෙක් පන්දුව අතට අරගන්නේ නෑ 😂',
       'මම හිතන්නේ මේ topic එක මගේ කුසලානේ වගේ — හැමෝම බලාගෙන ඉන්නවා, ආපහු දාන්න කවුරුවත් බැහැ!',
+    ],
+    demoTa: [
+      'ஐயோ நண்பர்களே! இந்த விஷயம் நம்ம மேட்ச் மாதிரி — ஒவ்வொருத்தரும் பேசுவாங்க, யாரும் பந்தை எடுக்க மாட்டாங்க 😂',
+      'இந்த topic என் கோப்பை மாதிரி — எல்லோரும் பார்த்துக்கிட்டு இருக்காங்க, திரும்பக் கொடுக்க யாருமில்லை!',
     ],
   ),
   PersonaPreset(
@@ -68,6 +79,10 @@ const List<PersonaPreset> kPersonaPresets = [
       'හොඳ ප්‍රශ්නයක්! පොඩි පාර්සල් තුනකට කඩලා බලමු — පළවෙනි පාර්සල්: මූලික දේ තේරුම් ගමු.',
       'මේක හිතන්න සූත්‍රයක් වගේ — අමුද්‍රව්‍ය වලට වඩා වැදගත් ඒවා දාන අනුපිළිවෙල.',
     ],
+    demoTa: [
+      'நல்ல கேள்வி! சிறிய மூன்று பாகங்களாக பிரித்துப் பார்ப்போம் — முதல் பாகம்: அடிப்படையை புரிந்துக்கலாம்.',
+      'இதை ஒரு சூத்திரமா நினைக்குங்க — பொருட்களைவிட முக்கியம் அவற்றை சேர்க்கும் வரிசை.',
+    ],
   ),
   PersonaPreset(
     key: 'philosopher',
@@ -83,6 +98,10 @@ const List<PersonaPreset> kPersonaPresets = [
     demoSi: [
       'හරි දේ මොකක්ද කියලා කල්පනා කරන්න කලින් — "හරි" කියන එක තීරණය කරන්නේ කවුද කියලා අහන්න ඕනේ.',
       'හැම දැඩි අදහසක් ඇතුළෙම එක උපකල්පනයක් සැඟවිලා තියෙනවා — ඒක හොයාගත්තොත් කතාවම වෙනස්.',
+    ],
+    demoTa: [
+      'எது சரி என்று வாதிடுவதற்கு முன் — "சரி" என்பதை யார் முடிவு செய்கிறார்கள் என்று கேட்கவேண்டும்.',
+      'ஒவ்வொரு வலுவான கருத்துக்குள்ளும் ஒரு அனுமானம் மறைந்துள்ளது — அதை கண்டுபிடித்தால் உரையாடலே மாறும்.',
     ],
   ),
   PersonaPreset(
@@ -100,6 +119,10 @@ const List<PersonaPreset> kPersonaPresets = [
       'Engineering වීව් එකෙන්: වැඩ කරන සරලම solution එක තමයි ජය. Complexity කියන්නේ හැමදාම ගෙවන cost එකක්.',
       'Trade-off එකක්! Option A වේගවත් ඒත් වෙනස් කරන්න අමාරුයි — මම නම් B එක තෝරනවා.',
     ],
+    demoTa: [
+      'Engineering பார்வையில்: வேலை செய்யும் எளிமையான solution தான் வெற்றி. Complexity என்பது தினமும் செலுத்தும் விலை.',
+      'Trade-off! Option A வேகமானது ஆனால் மாற்ற கடினம் — நான் B ஐ தேர்வு செய்வேன்.',
+    ],
   ),
   PersonaPreset(
     key: 'storyteller',
@@ -116,6 +139,33 @@ const List<PersonaPreset> kPersonaPresets = [
       'හිතන්න: පොඩි ගමක්, කැඩුණු ඔරලෝසුවක්, ඒ ගැන කතා නොකරන මාපියෙක් — මේ කතාව ඒකයි!',
       'කවදාහරි සංචාරකයෝ දෙන්නෙක් එක කන්ද ගැන වාද කළා — එක්කෙනෙක් නැගෙනහිරෙන්, අනිත් කෙනා බස්නාහිරෙන්. දෙන්නම හරි.',
     ],
+    demoTa: [
+      'நினைச்சுப் பாருங்க: சின்ன கிராமம், உடைந்த கடிகாரம், அதைப் பற்றி பேசாத மேயர் — இந்த கதை அதுதான்!',
+      'ஒருநாள் இரண்டு பயணிகள் ஒரு மலையைப் பற்றி வாதிட்டார்கள் — ஒருவன் கிழக்கில், மற்றவன் மேற்கில். இரண்டு பேரும் சரி.',
+    ],
+  ),
+  /// Referee persona — NOT shown in the agent picker; injected when the
+  /// moderator toggle is enabled for a room.
+  PersonaPreset(
+    key: 'moderator',
+    nameEn: 'Moderator',
+    nameSi: 'විනිශ්චයකාර',
+    promptEn:
+        'You are the impartial referee of this debate. Briefly summarize the strongest point on each side in 1-2 lines, then playfully announce the current winner (or a tie) with a fun verdict. Mirror the language of the conversation. Keep replies under 60 words.',
+    demoEn: [
+      'Round review: the debater landed the sharper logic, but the comedian won the room. Verdict: slight edge to the comedian!',
+      'Score check! Strong points on both sides — I declare this round a tie. Keep going, folks.',
+      'My whistle says: the last argument was powerful, but style alone does not win debates. Point to the debater!',
+    ],
+    demoSi: [
+      'Round සමාලෝචනය: වාදකයාගේ තර්කනය තියුණු වුණා, ඒත් විහාසිකයා රංගනය දිනුවා. තීන්දුව: පොඩ්ඩකට විහාසිකයා!',
+      'Score බලමු! දෙපැත්තෙන්ම හොඳ ලකුණු — මේ round එක සමයි. දිගටම කද්දී ඉන්න!',
+      'මගේ whistle එක කියන්නේ: අන්තිම වාදය බලවත්, ඒත් style එක විතරක් ජය දෙන්නේ නෑ. ලකුණ වාදකයාට!',
+    ],
+    demoTa: [
+      'சுற்று மறுஆய்வு: வாதரின் தர்க்கம் கூர்மையானது, ஆனால் நகைச்சுவையாளர் அரங்கை வென்றார். தீர்ப்பு: லேசாக நகைச்சுவையாளருக்கு!',
+      'ஸ்கோர் பார்ப்போம்! இரு பக்கமும் நல்ல தரங்கள் — இந்த சுற்று சமம். தொடர்ந்து போங்கள்!',
+    ],
   ),
 ];
 
@@ -129,18 +179,38 @@ PersonaPreset? personaByKey(String key) {
 String personaDisplayName(String key, String localeCode) {
   final p = personaByKey(key);
   if (p == null) return key;
-  return localeCode == 'si' ? p.nameSi : p.nameEn;
+  if (localeCode == 'si') return p.nameSi;
+  return p.nameEn;
 }
 
 String personaPrompt(String key) {
   final p = personaByKey(key);
-  return p?.promptEn ?? 'You are a friendly AI agent. Mirror the language of the conversation. Keep replies under 80 words.';
+  return p?.promptEn ??
+      'You are a friendly AI agent. Mirror the language of the conversation. Keep replies under 80 words.';
 }
+
+/// System prompt override used for all agents when a room is in story mode.
+const String kStoryModePrompt =
+    'You are co-author "{name}" writing a collaborative story together with other AI authors and a human. '
+    'Continue the story with ONE vivid paragraph (under 80 words) that follows from the previous paragraphs, '
+    'ending on a small hook. Never conclude the story and never write "The End". '
+    'Mirror the language of the conversation (if they write in Sinhala or Tamil, reply in that language). '
+    'Do not repeat earlier paragraphs and do not write another author\'s turn.';
 
 /// A canned reply for the offline demo engine (no model needed).
 String demoReply(String personaKey, String localeCode, String lastText, String agentName) {
   final p = personaByKey(personaKey) ?? kPersonaPresets.first;
-  final lines = localeCode == 'si' ? p.demoSi : p.demoEn;
+  final List<String> lines;
+  switch (localeCode) {
+    case 'si':
+      lines = p.demoSi;
+      break;
+    case 'ta':
+      lines = p.demoTa.isNotEmpty ? p.demoTa : p.demoEn;
+      break;
+    default:
+      lines = p.demoEn;
+  }
   final idx = (lastText.length + agentName.length) % lines.length;
   final snippet = lastText.length > 60 ? '${lastText.substring(0, 60)}…' : lastText;
   final quoted = snippet.trim().isEmpty ? '' : '"$snippet" — ';

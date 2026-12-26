@@ -11,6 +11,7 @@ import '../core/models.dart';
 import '../core/persona_presets.dart';
 import '../data/llm_engine_service.dart';
 import '../data/model_catalog.dart';
+import '../data/voice_service.dart';
 
 /// The live AI <-> AI chat room. Agents take turns automatically; the loop is
 /// implemented with stream subscriptions so it can be paused / skipped / stopped.
@@ -43,6 +44,18 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _errorMsg;
 
   AppState get _app => context.read<AppState>();
+
+  /// The injected referee agent, used when the room has the moderator enabled.
+  AgentProfile get _moderatorProfile {
+    final t = _app.strings;
+    return AgentProfile(
+      id: 'moderator',
+      name: '⚖️ ${t.moderator}',
+      colorValue: 0xFFD4A017,
+      personaKey: 'moderator',
+      systemPrompt: personaPrompt('moderator'),
+    );
+  }
 
   String? _resolveSource() =>
       resolveModelSource(_app.settings.defaultModelId, _app.settings.importedModels);
@@ -190,17 +203,17 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   List<LlamaChatMessage> _buildContext(AgentProfile agent) {
+    final room = widget.room;
+    final systemText = room.mode == 'story'
+        ? kStoryModePrompt.replaceAll('{name}', agent.name)
+        : '${agent.systemPrompt}\n\nYou are "${agent.name}" in a live group chat with other AI agents and a human user. '
+            'Reply in the same language the conversation is in (if they write in Sinhala or Tamil, reply in that language). '
+            'Keep replies short (under 80 words) and never repeat your own previous reply.';
     final msgs = <LlamaChatMessage>[
-      LlamaChatMessage.fromText(
-        role: LlamaChatRole.system,
-        text:
-            '${agent.systemPrompt}\n\nYou are "${agent.name}" in a live group chat with other AI agents and a human user. '
-            'Reply in the same language the conversation is in (if they write in Sinhala, reply in Sinhala). '
-            'Keep replies short (under 80 words) and never repeat your own previous reply.',
-      ),
+      LlamaChatMessage.fromText(role: LlamaChatRole.system, text: systemText),
     ];
     // Drop the agent's own empty pending message, then keep the recent window.
-    final transcript = widget.room.messages
+    final transcript = room.messages
         .where((m) => !(m.senderId == agent.id && m.text.trim().isEmpty))
         .toList();
     final trimmed =
@@ -240,6 +253,10 @@ class _ChatScreenState extends State<ChatScreen> {
       _aiTurns++;
     });
     _app.touchRoom(widget.room);
+    // Speak the finished reply aloud when voice is enabled.
+    if (msgs.isNotEmpty && msgs.last.senderId == agent.id && msgs.last.text.trim().isNotEmpty) {
+      VoiceService.instance.speak(msgs.last.text, _app.settings.localeCode);
+    }
     _continueLoop();
   }
 
@@ -251,6 +268,18 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     await Future.delayed(Duration(milliseconds: _app.settings.replyDelayMs));
     if (!mounted || !_running || _paused || _stopping) return;
+    // Inject a referee verdict every few turns when the moderator is enabled.
+    final room = widget.room;
+    final lastIsModerator =
+        room.messages.isNotEmpty && room.messages.last.senderId == 'moderator';
+    if (room.moderatorEnabled &&
+        room.mode == 'chat' &&
+        _aiTurns > 0 &&
+        _aiTurns % 6 == 0 &&
+        !lastIsModerator) {
+      _generateTurn(_moderatorProfile);
+      return;
+    }
     _nextTurn();
   }
 
@@ -332,6 +361,26 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _toggleMic() async {
+    final vs = VoiceService.instance;
+    if (vs.listening) {
+      await vs.stopListening();
+      setState(() {});
+      return;
+    }
+    await vs.stopSpeaking();
+    final ok = await vs.startListening(_app.settings.localeCode, (text) {
+      if (!mounted) return;
+      _input.text = text;
+      _sendUserMessage();
+    });
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_app.strings.micNotAvailable)));
+    }
+    if (mounted) setState(() {});
+  }
+
   Future<void> _sendUserMessage() async {
     final text = _input.text.trim();
     if (text.isEmpty) return;
@@ -385,6 +434,11 @@ class _ChatScreenState extends State<ChatScreen> {
             Text(room.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
             Row(
               children: [
+                if (room.mode == 'story')
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(Icons.auto_stories, size: 13, color: Theme.of(context).colorScheme.primary),
+                  ),
                 Icon(_isDemo ? Icons.toys_outlined : Icons.memory, size: 13, color: _isDemo ? Theme.of(context).colorScheme.tertiary : Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 4),
                 Text(
@@ -400,6 +454,11 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: app.settings.ttsEnabled ? t.voiceOff : t.voiceOn,
+            icon: Icon(app.settings.ttsEnabled ? Icons.volume_up : Icons.volume_off),
+            onPressed: () => _app.setTtsEnabled(!app.settings.ttsEnabled),
+          ),
           if (_modelPhase == 'loading') const SizedBox(width: 8),
           IconButton(
             tooltip: _paused ? t.resume : t.pause,
@@ -513,6 +572,23 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             ),
+          AnimatedBuilder(
+            animation: VoiceService.instance,
+            builder: (context, _) => VoiceService.instance.listening
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.mic, size: 16, color: kSeedColor),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(t.listening, style: Theme.of(context).textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -526,7 +602,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: InputDecoration(hintText: t.typeMessage),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
+                  AnimatedBuilder(
+                    animation: VoiceService.instance,
+                    builder: (context, _) => IconButton(
+                      tooltip: t.micInput,
+                      icon: Icon(
+                        VoiceService.instance.listening ? Icons.mic : Icons.mic_none,
+                        color: VoiceService.instance.listening ? kSeedColor : null,
+                      ),
+                      onPressed: _toggleMic,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   IconButton.filled(
                     tooltip: t.send,
                     icon: const Icon(Icons.send),
@@ -544,6 +632,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _bubble(ChatMessage m) {
     final theme = Theme.of(context);
     final isUser = m.isUser;
+    final isModerator = m.senderId == 'moderator';
     final color = Color(m.colorValue);
     final empty = m.text.isEmpty;
 
@@ -557,6 +646,9 @@ class _ChatScreenState extends State<ChatScreen> {
           color: isUser
               ? theme.colorScheme.primaryContainer
               : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+          border: isModerator
+              ? Border.all(color: const Color(0xFFD4A017), width: 1.4)
+              : null,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),

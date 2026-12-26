@@ -95,6 +95,12 @@ class AppState extends ChangeNotifier {
     saveSettings();
   }
 
+  void setTtsEnabled(bool on) {
+    settings.ttsEnabled = on;
+    notifyListeners();
+    saveSettings();
+  }
+
   void markDownloaded(String catalogId) {
     if (!settings.downloadedModels.contains(catalogId)) {
       settings.downloadedModels.add(catalogId);
@@ -125,13 +131,20 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Room ops ----
-  ChatRoom createRoom(String title, List<AgentProfile> agents) {
+  ChatRoom createRoom(
+    String title,
+    List<AgentProfile> agents, {
+    String mode = 'chat',
+    bool moderatorEnabled = false,
+  }) {
     final room = ChatRoom(
       id: 'room_${DateTime.now().millisecondsSinceEpoch}',
       title: title,
       agents: agents,
       messages: <ChatMessage>[],
       updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+      mode: mode,
+      moderatorEnabled: moderatorEnabled,
     );
     rooms.insert(0, room);
     notifyListeners();

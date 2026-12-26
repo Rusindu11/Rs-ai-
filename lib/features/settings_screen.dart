@@ -24,11 +24,27 @@ class SettingsScreen extends StatelessWidget {
             segments: [
               ButtonSegment(value: 'en', label: Text(t.english)),
               ButtonSegment(value: 'si', label: Text(t.sinhala)),
+              ButtonSegment(value: 'ta', label: Text(t.tamil)),
             ],
             selected: {s.localeCode},
             onSelectionChanged: (sel) => app.setLocale(sel.first),
           ),
           const SizedBox(height: 24),
+          Text(t.voice, style: Theme.of(context).textTheme.titleSmall),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Row(
+              children: [
+                const Icon(Icons.volume_up, size: 18),
+                const SizedBox(width: 8),
+                Text(t.voiceOn, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ],
+            ),
+            subtitle: Text(t.ttsHint, style: const TextStyle(fontSize: 11)),
+            value: s.ttsEnabled,
+            onChanged: (v) => app.setTtsEnabled(v),
+          ),
+          const SizedBox(height: 16),
           Text(t.theme, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           SegmentedButton<int>(

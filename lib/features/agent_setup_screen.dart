@@ -6,6 +6,7 @@ import '../core/app_strings.dart';
 import '../core/app_theme.dart';
 import '../core/models.dart';
 import '../core/persona_presets.dart';
+import '../core/topic_presets.dart';
 import '../data/model_catalog.dart';
 import 'chat_screen.dart';
 
@@ -38,6 +39,8 @@ class AgentSetupScreen extends StatefulWidget {
 
 class _AgentSetupScreenState extends State<AgentSetupScreen> {
   final TextEditingController _topic = TextEditingController();
+  String _mode = 'chat'; // 'chat' | 'story'
+  bool _moderator = false;
   final List<_AgentDraft> _drafts = [
     _AgentDraft('debater', 0, 'Nova'),
     _AgentDraft('comedian', 1, 'Pixel'),
@@ -69,10 +72,45 @@ class _AgentSetupScreenState extends State<AgentSetupScreen> {
     final room = app.createRoom(
       _topic.text.trim().isEmpty ? t.appName : _topic.text.trim(),
       _drafts.map((d) => d.toProfile()).toList(),
+      mode: _mode,
+      moderatorEnabled: _mode == 'chat' && _moderator,
     );
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => ChatScreen(room: room)),
+    );
+  }
+
+  void _showTopicsSheet() {
+    final t = context.read<AppState>().strings;
+    final localeCode = context.read<AppState>().settings.localeCode;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Text(t.topics, style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final topic in kTopicPresets)
+              ListTile(
+                leading: const Icon(Icons.chat_bubble_outline, size: 18),
+                title: Text(
+                  localeCode == 'si' ? topic.si : (localeCode == 'ta' ? topic.ta : topic.en),
+                  style: const TextStyle(fontSize: 14),
+                ),
+                onTap: () {
+                  _topic.text =
+                      localeCode == 'si' ? topic.si : (localeCode == 'ta' ? topic.ta : topic.en);
+                  Navigator.pop(ctx);
+                  setState(() {});
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -97,12 +135,58 @@ class _AgentSetupScreenState extends State<AgentSetupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(t.roomTopic, style: Theme.of(context).textTheme.titleSmall),
+          Text(t.topicTitle, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
-          TextField(
-            controller: _topic,
-            decoration: InputDecoration(hintText: t.roomTopicHint),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _topic,
+                  decoration: InputDecoration(hintText: t.roomTopicHint),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: t.surpriseTopic,
+                child: IconButton.filledTonal(
+                  onPressed: _showTopicsSheet,
+                  icon: const Icon(Icons.casino),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 16),
+          Text(t.mode, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'chat', label: Text(t.modeChat), icon: const Icon(Icons.forum_outlined, size: 16)),
+              ButtonSegment(value: 'story', label: Text(t.modeStory), icon: const Icon(Icons.auto_stories, size: 16)),
+            ],
+            selected: {_mode},
+            onSelectionChanged: (sel) => setState(() {
+              _mode = sel.first;
+              if (_mode == 'story') _moderator = false;
+            }),
+          ),
+          const SizedBox(height: 8),
+          if (_mode == 'chat')
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Row(
+                children: [
+                  const Icon(Icons.gavel, size: 18, color: Color(0xFFD4A017)),
+                  const SizedBox(width: 8),
+                  Text(t.moderator, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                ],
+              ),
+              subtitle: Text(t.moderatorHint, style: const TextStyle(fontSize: 11)),
+              value: _moderator,
+              onChanged: (v) => setState(() => _moderator = v),
+            )
+          else
+            Text(t.modeStoryHint, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           Text(t.defaultModel, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
@@ -185,10 +269,11 @@ class _AgentSetupScreenState extends State<AgentSetupScreen> {
               decoration: InputDecoration(labelText: t.persona),
               items: [
                 for (final p in kPersonaPresets)
-                  DropdownMenuItem(
-                    value: p.key,
-                    child: Text(localeCode == 'si' ? p.nameSi : p.nameEn),
-                  ),
+                  if (p.key != 'moderator')
+                    DropdownMenuItem(
+                      value: p.key,
+                      child: Text(localeCode == 'si' ? p.nameSi : p.nameEn),
+                    ),
                 DropdownMenuItem(value: 'custom', child: Text(t.custom)),
               ],
               onChanged: (v) {

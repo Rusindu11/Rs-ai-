@@ -106,6 +106,8 @@ class ChatRoom {
   List<AgentProfile> agents;
   final List<ChatMessage> messages;
   int updatedAtMs;
+  String mode; // 'chat' | 'story'
+  bool moderatorEnabled;
 
   ChatRoom({
     required this.id,
@@ -113,12 +115,16 @@ class ChatRoom {
     required this.agents,
     required this.messages,
     required this.updatedAtMs,
+    this.mode = 'chat',
+    this.moderatorEnabled = false,
   });
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
         'updatedAtMs': updatedAtMs,
+        'mode': mode,
+        'moderatorEnabled': moderatorEnabled,
         'agents': agents.map((a) => a.toJson()).toList(),
         'messages': messages.map((m) => m.toJson()).toList(),
       };
@@ -127,6 +133,8 @@ class ChatRoom {
         id: (j['id'] ?? '') as String,
         title: (j['title'] ?? '') as String,
         updatedAtMs: (j['updatedAtMs'] ?? 0) as int,
+        mode: (j['mode'] ?? 'chat') as String,
+        moderatorEnabled: (j['moderatorEnabled'] ?? false) as bool,
         agents: ((j['agents'] ?? []) as List<dynamic>)
             .map((e) => AgentProfile.fromJson(Map<String, dynamic>.from(e as Map<dynamic, dynamic>)))
             .toList(),
@@ -147,6 +155,7 @@ class AppSettings {
   int replyDelayMs;
   int maxTurns;
   bool onboardingDone;
+  bool ttsEnabled; // read agent replies aloud
   List<String> downloadedModels; // catalog ids confirmed present in cache
 
   AppSettings({
@@ -160,6 +169,7 @@ class AppSettings {
     this.replyDelayMs = 600,
     this.maxTurns = 50,
     this.onboardingDone = false,
+    this.ttsEnabled = false,
     List<String>? downloadedModels,
   })  : importedModels = importedModels ?? <ImportedModel>[],
         downloadedModels = downloadedModels ?? <String>[];
@@ -175,6 +185,7 @@ class AppSettings {
         'replyDelayMs': replyDelayMs,
         'maxTurns': maxTurns,
         'onboardingDone': onboardingDone,
+        'ttsEnabled': ttsEnabled,
         'downloadedModels': downloadedModels,
       };
 
@@ -191,6 +202,7 @@ class AppSettings {
         replyDelayMs: (j['replyDelayMs'] ?? 600) as int,
         maxTurns: (j['maxTurns'] ?? 50) as int,
         onboardingDone: (j['onboardingDone'] ?? false) as bool,
+        ttsEnabled: (j['ttsEnabled'] ?? false) as bool,
         downloadedModels: ((j['downloadedModels'] ?? []) as List<dynamic>)
             .map((e) => e.toString())
             .toList(),

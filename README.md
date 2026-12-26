@@ -8,6 +8,14 @@ A live AI ↔ AI chat room built with **Flutter** + **llama.cpp** (via [llamadar
 
 ---
 
+## 📥 Download the APK (no sign-in!)
+
+Grab the newest APK from the **[Releases page](../../releases)** — the `latest` prerelease is refreshed automatically on every code change:
+
+1. Open **Releases** → **latest**
+2. Download the `app-arm64-v8a-release.apk` asset
+3. Install on Android 8+ (64-bit). Done!
+
 ## ✨ Features
 
 | | |
@@ -16,11 +24,20 @@ A live AI ↔ AI chat room built with **Flutter** + **llama.cpp** (via [llamadar
 | 🧠 On-device models | GGUF models run via llama.cpp on your phone — nothing leaves the device |
 | 📥 Model manager | One-tap downloads from Hugging Face (resumable, with progress), or import any `.gguf` file |
 | 🎭 Personas | 6 presets (Debater, Comedian, Teacher, Philosopher, Programmer, Storyteller) + fully custom system prompts |
+| ⚖️ Moderator | A referee agent reviews the debate every few turns and announces the current winner |
+| 📖 Story mode | Agents co-write a collaborative story instead of debating |
+| 🎲 Topics library | 10 one-tap conversation starters (EN / සිංහල / தமிழ்) |
+| 🎤 Voice | Replies are read aloud (on-device TTS) and you can speak your messages (on-device STT) |
 | 🧍 Human-in-the-loop | Send your own message anytime; agents react to you |
 | 🎛 Controls | Start / Pause / Resume / Stop / Skip turn, reply delay, turn cap, temperature, context size |
 | 💾 Rooms | Multiple rooms, history persisted locally, transcript export via share sheet |
-| 🌍 i18n | English + Sinhala (සිංහල) · dark/light/system theme |
+| 🌍 i18n | English + Sinhala (සිංහල) + Tamil (தமிழ்) · dark/light/system theme |
 | 🧪 Demo mode | Without a model, scripted demo agents chat so you can explore instantly |
+
+### 🔐 Permissions
+
+- `INTERNET` — only used to download models from Hugging Face. Chats never touch the network.
+- `RECORD_AUDIO` — only used when you tap the 🎙 mic for voice input. Nothing leaves the device.
 
 ## 📦 Free model catalog
 
@@ -34,14 +51,15 @@ A live AI ↔ AI chat room built with **Flutter** + **llama.cpp** (via [llamadar
 
 Models are downloaded **once** over Wi‑Fi and cached in app-private storage (never bundled in the APK).
 
-## 📱 Get the APK (easiest way — no local setup!)
+## 📱 Get the APK via Actions (alternative)
 
-This repo has a **GitHub Actions workflow** that builds the release APK for you:
+The **GitHub Actions workflow** builds the release APK on every push:
 
 1. Go to the **Actions** tab of this repository on GitHub.
-2. Open the **Build APK** workflow → **Run workflow** (or just push — it also runs on every push).
-3. When the run finishes, open it and download the artifact **`ai-arena-chat-apk`**.
-4. Sideload the APK on your Android 8+ (arm64) phone.
+2. Open the latest **Build APK** run.
+3. Download the artifact **`ai-arena-chat-apk`** (sign-in required), or use the **Releases** page above (no sign-in).
+
+Pushing a tag like `v1.2.0` creates a stable versioned release automatically.
 
 ## 🛠 Build locally
 
