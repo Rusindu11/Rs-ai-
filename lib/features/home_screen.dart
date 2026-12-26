@@ -9,8 +9,33 @@ import 'chat_screen.dart';
 import 'model_manager_screen.dart';
 import 'settings_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _search = TextEditingController();
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(ChatRoom room, String q) {
+    final hay = StringBuffer(room.title);
+    for (final a in room.agents) {
+      hay.write(' ${a.name} ${a.systemPrompt}');
+    }
+    for (final m in room.messages) {
+      hay.write(' ${m.text}');
+    }
+    return hay.toString().toLowerCase().contains(q);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +47,10 @@ class HomeScreen extends StatelessWidget {
       app.settings.localeCode,
     );
     final isDemo = app.settings.defaultModelId.isEmpty;
+    final q = _search.text.trim().toLowerCase();
+    final rooms = q.isEmpty
+        ? app.rooms
+        : app.rooms.where((r) => _matches(r, q)).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -40,6 +69,14 @@ class HomeScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
+            tooltip: t.searchRooms,
+            icon: Icon(_searching ? Icons.search_off : Icons.search),
+            onPressed: () => setState(() {
+              _searching = !_searching;
+              if (!_searching) _search.clear();
+            }),
+          ),
+          IconButton(
             tooltip: t.modelManager,
             icon: const Icon(Icons.memory),
             onPressed: () => Navigator.push(
@@ -56,36 +93,40 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ],
+        bottom: _searching
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(60),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: TextField(
+                    controller: _search,
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: t.searchRooms,
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(() {
+                          _search.clear();
+                          _searching = false;
+                        }),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : null,
       ),
       body: app.rooms.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.chat_bubble_outline,
-                        size: 72, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)),
-                    const SizedBox(height: 16),
-                    Text(t.noRoomsYet, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                      t.noRoomsHint,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
+          ? _emptyState(context, t.noRoomsYet, t.noRoomsHint)
+          : rooms.isEmpty
+              ? _emptyState(context, t.noResults, t.searchRooms)
+              : ListView.builder(
+                  padding: const EdgeInsets.only(top: 8, bottom: 96),
+                  itemCount: rooms.length,
+                  itemBuilder: (context, i) => _RoomTile(room: rooms[i]),
                 ),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.only(top: 8, bottom: 96),
-              itemCount: app.rooms.length,
-              itemBuilder: (context, i) {
-                final room = app.rooms[i];
-                return _RoomTile(room: room);
-              },
-            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(
           context,
@@ -93,6 +134,25 @@ class HomeScreen extends StatelessWidget {
         ),
         icon: const Icon(Icons.add),
         label: Text(t.newRoom),
+      ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context, String title, String hint) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.chat_bubble_outline,
+                size: 72, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)),
+            const SizedBox(height: 16),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(hint, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ),
       ),
     );
   }
@@ -106,7 +166,8 @@ class _RoomTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.watch<AppState>().strings;
-    final last = room.messages.isEmpty ? null : room.messages.last;
+    final realMessages = room.messages.where((m) => !m.isNote).toList();
+    final last = realMessages.isEmpty ? null : realMessages.last;
     final preview = last == null
         ? t.emptyRoomHint
         : '${last.senderName}: ${last.text.isEmpty ? '…' : (last.text.length > 80 ? '${last.text.substring(0, 80)}…' : last.text)}';
@@ -129,6 +190,18 @@ class _RoomTile extends StatelessWidget {
                       style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                   ),
+                ),
+              if (room.mode == 'story')
+                const Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Icon(Icons.auto_stories, size: 14, color: Colors.deepPurple),
+                ),
+              if (room.moderatorEnabled)
+                const Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Icon(Icons.gavel, size: 14, color: Color(0xFFD4A017)),
                 ),
             ],
           ),

@@ -1,11 +1,69 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../core/app_state.dart';
 import '../core/app_theme.dart';
+import '../core/models.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  void _snack(BuildContext context, String msg, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg),
+      backgroundColor: error ? Theme.of(context).colorScheme.error : null,
+    ));
+  }
+
+  /// Writes every room (agents + transcript + memory) to a JSON file and
+  /// hands it to the Android share sheet so the user can save it anywhere.
+  Future<void> _backupChats(BuildContext context) async {
+    final app = context.read<AppState>();
+    try {
+      final dir = await getTemporaryDirectory();
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final file = File('${dir.path}${Platform.pathSeparator}ai_arena_backup_$stamp.json');
+      await file.writeAsString(jsonEncode(app.rooms.map((r) => r.toJson()).toList()));
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], title: 'AI Arena Chat backup'),
+      );
+      if (context.mounted) _snack(context, app.strings.backupDone);
+    } catch (e) {
+      if (context.mounted) _snack(context, '${app.strings.restoreFailed}: $e', error: true);
+    }
+  }
+
+  /// Reads a previously exported JSON backup and merges rooms that are not
+  /// already on the device (matched by room id).
+  Future<void> _restoreChats(BuildContext context) async {
+    final app = context.read<AppState>();
+    try {
+      final picked = await FilePicker.pickFiles();
+      final path = picked.isNotEmpty ? picked.first.path : null;
+      if (path == null || path.isEmpty) return;
+      final raw = await File(path).readAsString();
+      final data = jsonDecode(raw) as List<dynamic>;
+      int added = 0;
+      for (final e in data) {
+        final room =
+            ChatRoom.fromJson(Map<String, dynamic>.from(e as Map<dynamic, dynamic>));
+        if (!app.rooms.any((r) => r.id == room.id)) {
+          app.rooms.add(room);
+          added++;
+        }
+      }
+      await app.saveRooms();
+      if (context.mounted) _snack(context, app.strings.restoreDone(added));
+    } catch (_) {
+      if (context.mounted) _snack(context, app.strings.restoreFailed, error: true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +113,43 @@ class SettingsScreen extends StatelessWidget {
             ],
             selected: {s.themeModeIndex},
             onSelectionChanged: (sel) => app.setThemeModeIndex(sel.first),
+          ),
+          const SizedBox(height: 24),
+          Text(t.memoryTitle, style: Theme.of(context).textTheme.titleSmall),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Row(
+              children: [
+                const Icon(Icons.psychology, size: 18, color: kSeedColor),
+                const SizedBox(width: 8),
+                Text(t.memoryTitle,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ],
+            ),
+            subtitle: Text(t.memoryHint, style: const TextStyle(fontSize: 11)),
+            value: s.summarizeEnabled,
+            onChanged: (v) => app.setSummarizeEnabled(v),
+          ),
+          const SizedBox(height: 16),
+          Text(t.dataSection, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.save_alt),
+                  title: Text(t.backupChats, style: const TextStyle(fontSize: 14)),
+                  onTap: () => _backupChats(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.restore),
+                  title: Text(t.restoreChats, style: const TextStyle(fontSize: 14)),
+                  onTap: () => _restoreChats(context),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           Text(t.generation, style: Theme.of(context).textTheme.titleSmall),

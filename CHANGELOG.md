@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - 2026-12-26
+
+- 🧠 Long-chat memory: every 10 turns, older messages are folded into a rolling summary (on-device) so agents keep key facts in long chats. Toggle in Settings, 📝 marker shown in chat, history keeps the summary.
+- 💾 Backup & restore: export all rooms (agents + transcript + memory) as a JSON file via the share sheet, restore later and merge duplicates by room id.
+- 🔍 Room search: filter rooms by title, agent names, or message text from the home screen.
+- 📳 Haptic feedback when an agent finishes a reply; Stop also mutes on-device TTS.
+- 🏷 Room list badges for story mode (📖) and moderator (⚖️) rooms.
+
 ## 1.1.0 - 2026-12-26
 
 - 🎤 Voice pack: on-device TTS reads agent replies aloud (toggle in chat/settings) and voice input via the mic button (speech_to_text). RECORD_AUDIO permission added.

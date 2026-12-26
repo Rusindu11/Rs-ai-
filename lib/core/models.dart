@@ -65,6 +65,7 @@ class ChatMessage {
   final int createdAtMs;
   final bool isUser;
   final bool isDemo;
+  final bool isNote; // system note (e.g. memory-updated marker), not part of the transcript
 
   ChatMessage({
     required this.id,
@@ -75,6 +76,7 @@ class ChatMessage {
     required this.createdAtMs,
     this.isUser = false,
     this.isDemo = false,
+    this.isNote = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -86,6 +88,7 @@ class ChatMessage {
         'createdAtMs': createdAtMs,
         'isUser': isUser,
         'isDemo': isDemo,
+        'isNote': isNote,
       };
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
@@ -97,6 +100,7 @@ class ChatMessage {
         createdAtMs: (j['createdAtMs'] ?? 0) as int,
         isUser: (j['isUser'] ?? false) as bool,
         isDemo: (j['isDemo'] ?? false) as bool,
+        isNote: (j['isNote'] ?? false) as bool,
       );
 }
 
@@ -108,6 +112,7 @@ class ChatRoom {
   int updatedAtMs;
   String mode; // 'chat' | 'story'
   bool moderatorEnabled;
+  String memorySummary; // rolling summary of older turns (long-chat memory)
 
   ChatRoom({
     required this.id,
@@ -117,6 +122,7 @@ class ChatRoom {
     required this.updatedAtMs,
     this.mode = 'chat',
     this.moderatorEnabled = false,
+    this.memorySummary = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -125,6 +131,7 @@ class ChatRoom {
         'updatedAtMs': updatedAtMs,
         'mode': mode,
         'moderatorEnabled': moderatorEnabled,
+        'memorySummary': memorySummary,
         'agents': agents.map((a) => a.toJson()).toList(),
         'messages': messages.map((m) => m.toJson()).toList(),
       };
@@ -135,6 +142,7 @@ class ChatRoom {
         updatedAtMs: (j['updatedAtMs'] ?? 0) as int,
         mode: (j['mode'] ?? 'chat') as String,
         moderatorEnabled: (j['moderatorEnabled'] ?? false) as bool,
+        memorySummary: (j['memorySummary'] ?? '') as String,
         agents: ((j['agents'] ?? []) as List<dynamic>)
             .map((e) => AgentProfile.fromJson(Map<String, dynamic>.from(e as Map<dynamic, dynamic>)))
             .toList(),
@@ -156,6 +164,7 @@ class AppSettings {
   int maxTurns;
   bool onboardingDone;
   bool ttsEnabled; // read agent replies aloud
+  bool summarizeEnabled; // fold older turns into a rolling summary
   List<String> downloadedModels; // catalog ids confirmed present in cache
 
   AppSettings({
@@ -170,6 +179,7 @@ class AppSettings {
     this.maxTurns = 50,
     this.onboardingDone = false,
     this.ttsEnabled = false,
+    this.summarizeEnabled = true,
     List<String>? downloadedModels,
   })  : importedModels = importedModels ?? <ImportedModel>[],
         downloadedModels = downloadedModels ?? <String>[];
@@ -186,6 +196,7 @@ class AppSettings {
         'maxTurns': maxTurns,
         'onboardingDone': onboardingDone,
         'ttsEnabled': ttsEnabled,
+        'summarizeEnabled': summarizeEnabled,
         'downloadedModels': downloadedModels,
       };
 
@@ -203,6 +214,7 @@ class AppSettings {
         maxTurns: (j['maxTurns'] ?? 50) as int,
         onboardingDone: (j['onboardingDone'] ?? false) as bool,
         ttsEnabled: (j['ttsEnabled'] ?? false) as bool,
+        summarizeEnabled: (j['summarizeEnabled'] ?? true) as bool,
         downloadedModels: ((j['downloadedModels'] ?? []) as List<dynamic>)
             .map((e) => e.toString())
             .toList(),

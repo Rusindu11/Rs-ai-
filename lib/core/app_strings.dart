@@ -77,6 +77,34 @@ class S {
       'Voice input වලට mic permission ඕනේ',
       'குரல் உள்ளீட்டுக்கு mic அனுமதி தேவை');
 
+  // Long-chat memory / backup / search
+  String get memoryTitle => _pick('Long-chat memory', 'දිගු කතාවල මතකය', 'நீள அரட்டை நினைவு');
+  String get memoryHint => _pick(
+      'Every 10 turns, older messages are folded into a short summary so agents remember key facts in long chats.',
+      'හැම turns 10කදීම පරණ පණිවිඩ කෙටි සාරාංශයකට හකුළනවා — දිග කතාවලදීවත් agents ලාට වැදගත් දේවල් මතක තියෙනවා.',
+      'ஒவ்வொரு 10 turns-லும் பழைய செய்திகள் சுருக்கமாக மாற்றப்படும் — நீள அரட்டைகளிலும் agents-க்கு முக்கிய தகவல்கள் நினைவிருக்கும்.');
+  String get memoryNote => _pick(
+      '📝 Memory updated — older turns summarized',
+      '📝 මතකය යාවත්කාලීන — පරණ turns සාරාංශ කළා',
+      '📝 நினைவு புதுப்பிக்கப்பட்டது — பழைய turns சுருக்கப்பட்டன');
+  String get dataSection => _pick('Backup & restore', 'Backup සහ Restore', 'Backup & Restore');
+  String get backupChats => _pick('Backup chats (JSON file)', 'Chats backup කරන්න (JSON file)', 'அரட்டைகளை backup செய் (JSON)');
+  String get restoreChats => _pick('Restore from a backup file', 'Backup file එකකින් restore කරන්න', 'Backup file-இல் இருந்து restore செய்');
+  String get backupDone => _pick(
+      'Backup file ready — share it somewhere safe!',
+      'Backup file එක ready — ආරක්ෂිත තැනක share කරගන්න!',
+      'Backup file தயார் — பாதுகாப்பான இடத்தில் share செய்யுங்கள்!');
+  String restoreDone(int n) => _pick(
+      'Restored $n room(s) from the backup',
+      'Rooms $nක් backup එකෙන් restore කළා',
+      '$n rooms backup-இல் இருந்து restore செய்யப்பட்டன');
+  String get restoreFailed => _pick(
+      'Restore failed — is that a valid backup file?',
+      'Restore අසාර්ථකයි — ඒ වලංගු backup file එකක්ද?',
+      'Restore தோல்வி — அது சரியான backup file-ஆ?');
+  String get searchRooms => _pick('Search rooms…', 'Rooms හොයන්න…', 'Rooms தேடு…');
+  String get noResults => _pick('No matching rooms', 'ගැලපෙන rooms නෑ', 'பொருந்தும் rooms இல்லை');
+
   // Moderator / story / topics
   String get moderator => _pick('Moderator', 'විනිශ්චයකාර', 'மத்தியஸ்தர்');
   String get moderatorHint => _pick(

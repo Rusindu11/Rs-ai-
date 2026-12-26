@@ -101,6 +101,12 @@ class AppState extends ChangeNotifier {
     saveSettings();
   }
 
+  void setSummarizeEnabled(bool on) {
+    settings.summarizeEnabled = on;
+    notifyListeners();
+    saveSettings();
+  }
+
   void markDownloaded(String catalogId) {
     if (!settings.downloadedModels.contains(catalogId)) {
       settings.downloadedModels.add(catalogId);

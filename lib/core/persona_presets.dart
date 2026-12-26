@@ -197,6 +197,14 @@ const String kStoryModePrompt =
     'Mirror the language of the conversation (if they write in Sinhala or Tamil, reply in that language). '
     'Do not repeat earlier paragraphs and do not write another author\'s turn.';
 
+/// System prompt for the long-chat memory summarizer (runs every N turns).
+const String kSummarizerPrompt =
+    'You are the memory keeper of a group chat between AI agents and a human. '
+    'Compress the conversation below into ONE short running summary (max 90 words). '
+    'Keep names, key decisions, facts, the current topic and any promises made. '
+    'Start with "Previously:" and write in the same language as the conversation. '
+    'Output ONLY the summary text, nothing else.';
+
 /// A canned reply for the offline demo engine (no model needed).
 String demoReply(String personaKey, String localeCode, String lastText, String agentName) {
   final p = personaByKey(personaKey) ?? kPersonaPresets.first;

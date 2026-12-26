@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:llamadart/llamadart.dart';
 import 'package:share_plus/share_plus.dart';
@@ -35,6 +36,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _stopping = false;
   bool _generating = false;
   bool _turnActive = false;
+  bool _summarizing = false;
   int _aiTurns = 0;
   String? _generatingAgentName;
 
@@ -147,8 +149,9 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     var nextIndex = 0;
-    if (room.messages.isNotEmpty) {
-      final last = room.messages.last;
+    final realMessages = room.messages.where((m) => !m.isNote).toList();
+    if (realMessages.isNotEmpty) {
+      final last = realMessages.last;
       final i = agents.indexWhere((a) => a.id == last.senderId);
       if (i >= 0) nextIndex = (i + 1) % agents.length;
     }
@@ -204,20 +207,24 @@ class _ChatScreenState extends State<ChatScreen> {
 
   List<LlamaChatMessage> _buildContext(AgentProfile agent) {
     final room = widget.room;
-    final systemText = room.mode == 'story'
+    final memory = room.memorySummary.trim();
+    final personaText = room.mode == 'story'
         ? kStoryModePrompt.replaceAll('{name}', agent.name)
         : '${agent.systemPrompt}\n\nYou are "${agent.name}" in a live group chat with other AI agents and a human user. '
             'Reply in the same language the conversation is in (if they write in Sinhala or Tamil, reply in that language). '
             'Keep replies short (under 80 words) and never repeat your own previous reply.';
+    final systemText = memory.isEmpty
+        ? personaText
+        : '$personaText\n\nConversation so far (summary of older turns — trust this for context):\n$memory';
     final msgs = <LlamaChatMessage>[
       LlamaChatMessage.fromText(role: LlamaChatRole.system, text: systemText),
     ];
-    // Drop the agent's own empty pending message, then keep the recent window.
+    // Drop notes, the agent's own empty pending message, then keep the recent window.
     final transcript = room.messages
-        .where((m) => !(m.senderId == agent.id && m.text.trim().isEmpty))
+        .where((m) => !m.isNote && !(m.senderId == agent.id && m.text.trim().isEmpty))
         .toList();
     final trimmed =
-        transcript.length > 24 ? transcript.sublist(transcript.length - 24) : transcript;
+        transcript.length > 16 ? transcript.sublist(transcript.length - 16) : transcript;
     for (final m in trimmed) {
       if (m.senderId == agent.id) {
         msgs.add(LlamaChatMessage.fromText(role: LlamaChatRole.assistant, text: m.text));
@@ -253,8 +260,9 @@ class _ChatScreenState extends State<ChatScreen> {
       _aiTurns++;
     });
     _app.touchRoom(widget.room);
-    // Speak the finished reply aloud when voice is enabled.
+    // Haptic tick + speak the finished reply aloud when voice is enabled.
     if (msgs.isNotEmpty && msgs.last.senderId == agent.id && msgs.last.text.trim().isNotEmpty) {
+      HapticFeedback.mediumImpact();
       VoiceService.instance.speak(msgs.last.text, _app.settings.localeCode);
     }
     _continueLoop();
@@ -280,7 +288,69 @@ class _ChatScreenState extends State<ChatScreen> {
       _generateTurn(_moderatorProfile);
       return;
     }
+    // Fold older turns into the rolling summary (long-chat memory).
+    await _maybeSummarize();
+    if (!mounted || !_running || _paused || _stopping) return;
     _nextTurn();
+  }
+
+  /// Runs every 10 AI turns: compresses the oldest messages (beyond the
+  /// recent 16-message window) into the room's rolling summary using the
+  /// on-device model, then marks it with a small note in the chat.
+  Future<void> _maybeSummarize() async {
+    final room = widget.room;
+    if (_summarizing || _isDemo || !_app.settings.summarizeEnabled) return;
+    if (_aiTurns == 0 || _aiTurns % 10 != 0) return;
+    final real = room.messages.where((m) => !m.isNote).toList();
+    const keep = 16;
+    if (real.length <= keep) return;
+    final chunk = real.sublist(0, real.length - keep);
+    _summarizing = true;
+    try {
+      final prompt = StringBuffer();
+      if (room.memorySummary.trim().isNotEmpty) {
+        prompt.writeln('Current summary:');
+        prompt.writeln(room.memorySummary.trim());
+        prompt.writeln();
+      }
+      prompt.writeln('New turns to fold in:');
+      for (final m in chunk) {
+        prompt.writeln('${m.senderName}: ${m.text}');
+      }
+      final out = StringBuffer();
+      await for (final piece in LlmEngineService.instance.generateStream(
+        [
+          LlamaChatMessage.fromText(role: LlamaChatRole.system, text: kSummarizerPrompt),
+          LlamaChatMessage.fromText(role: LlamaChatRole.user, text: prompt.toString()),
+        ],
+        GenerationParams(maxTokens: 180, temp: 0.4),
+      )) {
+        out.write(piece);
+      }
+      var summary = out.toString().trim();
+      if (summary.isNotEmpty) {
+        if (summary.length > 1200) summary = summary.substring(summary.length - 1200);
+        if (!mounted) return;
+        setState(() {
+          room.memorySummary = summary;
+          room.messages.add(ChatMessage(
+            id: 'note_${DateTime.now().millisecondsSinceEpoch}',
+            senderId: 'note',
+            senderName: '',
+            colorValue: 0xFF9E9E9E,
+            text: _app.strings.memoryNote,
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+            isNote: true,
+          ));
+        });
+        _app.touchRoom(room);
+        _scrollBottom();
+      }
+    } catch (_) {
+      // Summarization is best-effort; never break the chat loop over it.
+    } finally {
+      _summarizing = false;
+    }
   }
 
   void _handleError(String msg, AgentProfile agent) {
@@ -323,6 +393,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _stop() {
     _stopping = true;
+    VoiceService.instance.stopSpeaking();
     if (_turnActive) {
       _sub?.cancel();
       _sub = null;
@@ -631,6 +702,23 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _bubble(ChatMessage m) {
     final theme = Theme.of(context);
+    // System notes (e.g. memory-updated markers) render as a small centered pill.
+    if (m.isNote) {
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            m.text,
+            style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      );
+    }
     final isUser = m.isUser;
     final isModerator = m.senderId == 'moderator';
     final color = Color(m.colorValue);

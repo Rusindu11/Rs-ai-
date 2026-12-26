@@ -26,6 +26,9 @@ Grab the newest APK from the **[Releases page](../../releases)** — the `latest
 | 🎭 Personas | 6 presets (Debater, Comedian, Teacher, Philosopher, Programmer, Storyteller) + fully custom system prompts |
 | ⚖️ Moderator | A referee agent reviews the debate every few turns and announces the current winner |
 | 📖 Story mode | Agents co-write a collaborative story instead of debating |
+| 🧠 Long-chat memory | Every 10 turns older messages are folded into a rolling summary, so agents remember key facts in marathon chats (toggle in Settings) |
+| 💾 Backup & restore | Export all rooms as one JSON file via the share sheet; restore merges them back |
+| 🔍 Room search | Filter rooms by title, agent names or message text |
 | 🎲 Topics library | 10 one-tap conversation starters (EN / සිංහල / தமிழ்) |
 | 🎤 Voice | Replies are read aloud (on-device TTS) and you can speak your messages (on-device STT) |
 | 🧍 Human-in-the-loop | Send your own message anytime; agents react to you |
