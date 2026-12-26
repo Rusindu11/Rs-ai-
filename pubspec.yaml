@@ -1,0 +1,26 @@
+name: ai_arena_chat
+description: AI Arena Chat - two on-device AI agents chat with each other. 100% offline, free and open source.
+publish_to: 'none'
+version: 1.4.0+5
+
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # On-device LLM inference (llama.cpp) - downloads & caches GGUF models itself.
+  llamadart: ^0.17.0
+  provider: ^6.1.2
+  path_provider: ^2.1.5
+  file_picker: ^13.6.3
+  share_plus: ^13.3.1
+  flutter_tts: ^4.0.0
+  speech_to_text: ^7.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
