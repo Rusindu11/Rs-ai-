@@ -48,9 +48,13 @@ Grab the newest APK from the **[Releases page](../../releases)** — the `latest
 |---|---|---|---|
 | SmolLM2 135M (quick test) | ~0.1 GB | 2 GB+ | Apache 2.0 |
 | Qwen3 0.6B Instruct | ~0.5 GB | 3 GB+ | Apache 2.0 |
-| **Qwen3 1.7B Instruct** ⭐ recommended | ~1.1 GB | 6 GB+ | Apache 2.0 |
 | Gemma 3 1B Instruct | ~0.8 GB | 4 GB+ | Google free license |
 | Llama 3.2 1B Instruct | ~0.8 GB | 4 GB+ | Meta free license |
+| SmolLM2 1.7B Instruct | ~1.1 GB | 6 GB+ | Apache 2.0 |
+| **Qwen3 1.7B Instruct** ⭐ recommended | ~1.1 GB | 6 GB+ | Apache 2.0 |
+| SmolLM3 3B (newest) | ~1.9 GB | 8 GB+ | Apache 2.0 |
+| Llama 3.2 3B Instruct | ~2.0 GB | 8 GB+ | Meta free license |
+| Qwen3 4B 🏆 best quality | ~2.5 GB | 8 GB+ | Apache 2.0 |
 
 Models are downloaded **once** over Wi‑Fi and cached in app-private storage (never bundled in the APK).
 

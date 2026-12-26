@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 - 2026-12-26
+
+- 📦 Model catalog expanded from 5 to 9 verified entries: added SmolLM2 1.7B (~1.1 GB), SmolLM3 3B (~1.9 GB, newest HuggingFace release), Llama 3.2 3B (~2.0 GB) and Qwen3 4B (~2.5 GB, best on-device quality). All files verified against Hugging Face.
+
 ## 1.2.0 - 2026-12-26
 
 - 🧠 Long-chat memory: every 10 turns, older messages are folded into a rolling summary (on-device) so agents keep key facts in long chats. Toggle in Settings, 📝 marker shown in chat, history keeps the summary.

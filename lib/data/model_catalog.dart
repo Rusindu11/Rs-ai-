@@ -73,6 +73,42 @@ const List<CatalogModel> kModelCatalog = [
     ramLabel: '4 GB+',
     license: 'Meta free license',
   ),
+  CatalogModel(
+    id: 'smollm2-1.7b',
+    nameEn: 'SmolLM2 1.7B Instruct',
+    nameSi: 'SmolLM2 1.7B Instruct',
+    source: 'hf://unsloth/SmolLM2-1.7B-Instruct-GGUF/SmolLM2-1.7B-Instruct-Q4_K_M.gguf',
+    sizeLabel: '~1.1 GB',
+    ramLabel: '6 GB+',
+    license: 'Apache 2.0',
+  ),
+  CatalogModel(
+    id: 'smollm3-3b',
+    nameEn: 'SmolLM3 3B (newest HuggingFace)',
+    nameSi: 'SmolLM3 3B (අලුත්ම HuggingFace)',
+    source: 'hf://unsloth/SmolLM3-3B-GGUF/SmolLM3-3B-Q4_K_M.gguf',
+    sizeLabel: '~1.9 GB',
+    ramLabel: '8 GB+',
+    license: 'Apache 2.0',
+  ),
+  CatalogModel(
+    id: 'llama32-3b',
+    nameEn: 'Llama 3.2 3B Instruct',
+    nameSi: 'Llama 3.2 3B Instruct',
+    source: 'hf://unsloth/Llama-3.2-3B-Instruct-GGUF/Llama-3.2-3B-Instruct-Q4_K_M.gguf',
+    sizeLabel: '~2.0 GB',
+    ramLabel: '8 GB+',
+    license: 'Meta free license',
+  ),
+  CatalogModel(
+    id: 'qwen3-4b',
+    nameEn: 'Qwen3 4B (flagship quality)',
+    nameSi: 'Qwen3 4B (විශිෂ්ටම quality)',
+    source: 'hf://unsloth/Qwen3-4B-GGUF/Qwen3-4B-Q4_K_M.gguf',
+    sizeLabel: '~2.5 GB',
+    ramLabel: '8 GB+',
+    license: 'Apache 2.0',
+  ),
 ];
 
 /// Resolves the app default model id to a model source:

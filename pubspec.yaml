@@ -1,7 +1,7 @@
 name: ai_arena_chat
 description: AI Arena Chat - two on-device AI agents chat with each other. 100% offline, free and open source.
 publish_to: 'none'
-version: 1.2.0+3
+version: 1.3.0+4
 
 environment:
   sdk: '>=3.11.0 <4.0.0'
