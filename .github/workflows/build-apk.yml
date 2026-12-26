@@ -6,11 +6,12 @@ on:
     branches:
       - '**'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,13 +28,25 @@ jobs:
           channel: stable
 
       - name: Generate Android platform folder
-        run: flutter create --platforms android --project-name ai_arena_chat .
+        run: |
+          set +e
+          flutter create --platforms android --project-name ai_arena_chat . > create_output.txt 2>&1
+          CODE=$?
+          tail -n 40 create_output.txt
+          exit $CODE
 
       - name: Patch Android config (minSdk 26, INTERNET permission, app label)
-        run: python3 scripts/patch_android.py
+        run: |
+          python3 scripts/patch_android.py 2>&1 | tee patch_output.txt
+          exit ${PIPESTATUS[0]}
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          set +e
+          flutter pub get > pubget_output.txt 2>&1
+          CODE=$?
+          tail -n 40 pubget_output.txt
+          exit $CODE
 
       - name: Analyze (non-blocking, output captured)
         run: |
@@ -59,11 +72,13 @@ jobs:
         if: failure()
         run: |
           {
-            echo "=== flutter analyze (tail) ==="
-            tail -n 120 analyze_output.txt 2>/dev/null || true
-            echo ""
-            echo "=== flutter build apk (tail) ==="
-            tail -n 250 build_output.txt 2>/dev/null || true
+            for f in create_output.txt patch_output.txt pubget_output.txt analyze_output.txt build_output.txt; do
+              if [ -f "$f" ]; then
+                echo "=== $f ==="
+                tail -n 150 "$f"
+                echo ""
+              fi
+            done
           } > build_error.txt
           git config user.name "ci-report-bot"
           git config user.email "ci-report-bot@users.noreply.github.com"
@@ -74,16 +89,6 @@ jobs:
             git commit -m "CI: build error report [skip ci]"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
-
-      - name: Upload build log artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-logs
-          path: |
-            analyze_output.txt
-            build_output.txt
-          if-no-files-found: ignore
 
       - name: Upload APK artifact (arm64)
         uses: actions/upload-artifact@v4

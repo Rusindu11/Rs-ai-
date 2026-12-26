@@ -1,3 +1,0 @@
-=== flutter analyze (tail) ===
-
-=== flutter build apk (tail) ===
