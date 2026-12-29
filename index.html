@@ -19,11 +19,12 @@
   <div id="start-screen">
     <div class="sunset-glow"></div>
     <div class="start-inner">
-      <div class="start-eyebrow">★ FAN-MADE MOD • LEONIDA EDITION ★</div>
+      <div class="start-eyebrow">★ FAN-MADE MOD • LEONIDA EDITION — v2.0 EXPANSION ★</div>
       <h1 class="game-title"><span class="t1">GRAND</span><span class="t2">CITY</span><span class="t6">VI</span></h1>
       <div class="game-sub">— Welcome to Leonida — Vila do Sol awaits, partner.</div>
-      <p class="start-desc">Open-world driving &amp; chaos in your browser. Cruise Ocean Beach at sunset, steal rides, dodge the LSPD, run deliveries and street races — then flip the <b>MOD MENU</b> and break the game your way.</p>
+      <p class="start-desc">Open-world driving &amp; chaos in your browser. Cruise Ocean Beach at sunset, steal rides (or a helicopter!), dodge the LSPD, run deliveries, street races and store stick-ups — switch between Lucia &amp; Jason with <b>TAB</b>, check your phone with <b>P</b>, then flip the <b>MOD MENU</b> and break the game your way.</p>
       <button id="play-btn">▶ &nbsp;PLAY NOW</button>
+      <button id="continue-btn" class="hidden">↩ &nbsp;CONTINUE SAVE</button>
       <div class="controls-grid">
         <div><kbd>W A S D</kbd><span>Move / Drive</span></div>
         <div><kbd>SHIFT</kbd><span>Sprint / Boost</span></div>
@@ -33,6 +34,11 @@
         <div><kbd>H</kbd><span>Horn</span></div>
         <div><kbd>M</kbd><span>MOD MENU</span></div>
         <div><kbd>R</kbd><span>Radio station</span></div>
+        <div><kbd>TAB</kbd><span>Switch Lucia / Jason</span></div>
+        <div><kbd>P</kbd><span>Phone 📱</span></div>
+        <div><kbd>E</kbd><span>Shop / interact</span></div>
+        <div><kbd>1–5 / Q</kbd><span>Weapons</span></div>
+        <div><kbd>C</kbd><span>Photo mode 📸</span></div>
       </div>
       <div class="start-note">Works on phone too — virtual joystick appears on touch devices. &nbsp;•&nbsp; Fan-made tribute for fun. Not affiliated with Rockstar Games.</div>
     </div>
@@ -80,6 +86,7 @@
     <div id="center-banner" class="hidden"></div>
 
     <button id="mod-open-btn" title="Mod Menu (M)">🛠 MOD</button>
+    <button id="phone-open-btn" title="Phone (P)">📱 PHONE</button>
     <button id="pause-btn" title="Pause (Esc)">❚❚</button>
   </div>
 
@@ -98,6 +105,9 @@
     <div class="mod-grid">
       <button id="mod-spawn-car">Spawn Comet RS 🏎️</button>
       <button id="mod-repair">Repair Car 🔧</button>
+      <button id="mod-spawn-heli">Spawn Maverick 🚁</button>
+      <button id="mod-spawn-boat">Spawn Speedboat 🚤</button>
+      <button id="mod-all-weapons">All Weapons 🔫</button>
       <button id="mod-neon" class="toggle">Neon Underglow</button>
       <button id="mod-bighead" class="toggle">Big Head Mode</button>
     </div>
@@ -120,9 +130,51 @@
     <div class="mod-grid">
       <button id="mod-tele-beach">Teleport: Beach 🏖️</button>
       <button id="mod-tele-downtown">Teleport: Downtown 🏙️</button>
+      <button id="mod-tele-airport">Teleport: Airport ✈️</button>
+      <button id="mod-tele-island">Teleport: Island 🏝️</button>
     </div>
     <div class="mod-foot">Fan-made mod menu. No real money, no downloads — just vibes. 🌴</div>
   </aside>
+
+
+  <!-- ===== SHOP / INTERACT PANEL ===== -->
+  <div id="shop-modal" class="overlay-panel hidden">
+    <div class="panel-card">
+      <div class="panel-head"><h2 id="shop-title">Shop</h2><button class="panel-close" id="shop-close">✕</button></div>
+      <div id="shop-sub" class="panel-sub"></div>
+      <div id="shop-items"></div>
+      <div class="panel-foot">💳 Balance: <span id="shop-money">$0</span> &nbsp;•&nbsp; Press <kbd>E</kbd> / ✕ to close</div>
+    </div>
+  </div>
+
+  <!-- ===== PHONE ===== -->
+  <div id="phone-modal" class="overlay-panel hidden">
+    <div class="phone-device">
+      <div class="phone-head"><div><span id="phone-clock">17:40</span> &nbsp;📶 🔋</div><button class="panel-close" id="phone-close">✕</button></div>
+      <div class="phone-hero"><div id="phone-name">Lucia Caminos</div><div id="phone-sub">Vila do Sol • Leonida 🌴</div></div>
+      <div class="phone-section">⚡ QUICK ACTIONS</div>
+      <div class="phone-grid">
+        <button id="phone-taxi">🚕<span>Taxi $60</span></button>
+        <button id="phone-bribe">🤝<span>Bribe cop $600★</span></button>
+        <button id="phone-comet">🏎️<span>Comet $750</span></button>
+        <button id="phone-heli">🚁<span>Heli $1,000</span></button>
+        <button id="phone-income">💰<span>Business $</span></button>
+        <button id="phone-save">💾<span>Save game</span></button>
+      </div>
+      <div class="phone-section">📩 MESSAGES</div>
+      <div id="phone-messages"></div>
+      <div class="phone-section">📊 STATS</div>
+      <div id="phone-stats" class="phone-stats"></div>
+      <div class="phone-foot"><kbd>P</kbd> close • <kbd>TAB</kbd> switch character</div>
+    </div>
+  </div>
+
+  <!-- ===== PHOTO MODE BAR ===== -->
+  <div id="photo-bar" class="hidden">
+    <span>📸 PHOTO MODE — drag to orbit • wheel zoom</span>
+    <button id="photo-shot">⬇ Save PNG</button>
+    <button id="photo-exit">✕ Exit (C)</button>
+  </div>
 
   <!-- ===== PAUSE ===== -->
   <div id="pause-screen" class="hidden">
@@ -130,6 +182,8 @@
       <h2>⏸ PAUSED</h2>
       <p>Grand City VI — Leonida Mod</p>
       <button id="resume-btn">▶ Resume</button>
+      <button id="save-btn">💾 Save Game</button>
+      <button id="photo-btn">📸 Photo Mode</button>
       <button id="restart-btn">↺ Restart Day</button>
       <div class="pause-controls">
         <span><kbd>WASD</kbd> move</span><span><kbd>F</kbd> car</span><span><kbd>Shift</kbd> sprint</span>
@@ -150,6 +204,8 @@
     <div id="joystick"><div id="joystick-knob"></div></div>
     <div id="mobile-buttons">
       <button id="btn-enter" class="m-btn big">🚗</button>
+      <button id="btn-interact" class="m-btn">⚡</button>
+      <button id="btn-char" class="m-btn">👥</button>
       <button id="btn-jump" class="m-btn">⬆</button>
       <button id="btn-horn" class="m-btn">📯</button>
     </div>
