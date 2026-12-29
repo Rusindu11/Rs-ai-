@@ -158,7 +158,15 @@
   .recipeRow .rFrom{color:#bdbdbd;font-size:11.5px}
   .statGrid{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:13.5px;background:rgba(0,0,0,.35);padding:11px;border:2px solid rgba(255,255,255,.12)}
 
-  .settingRow{display:grid;grid-template-columns:180px 1fr 52px;align-items:center;gap:12px;margin:11px 0;font-size:14px}
+  #deathScreen{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;background:rgba(110,0,0,.45);pointer-events:none;text-align:center}
+#deathScreen .deathTitle{font-family:"Press Start 2P",monospace;font-size:clamp(26px,6vw,52px);color:#ffdfdf;text-shadow:4px 4px 0 #600}
+#deathReason{font-size:18px;font-weight:800;margin-top:14px;text-shadow:2px 2px 0 #000}
+#deathStats{font-size:14px;color:#ffd7d7;margin-top:8px;text-shadow:1px 1px 0 #000}
+.achItem{display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.13);padding:6px 9px;margin-bottom:6px;font-size:12.5px;border-radius:4px}
+.achItem.locked{opacity:.45}
+.achItem .achIcon{font-size:19px;flex:none}
+.achItem b{display:block;font-size:13px}
+.settingRow{display:grid;grid-template-columns:180px 1fr 52px;align-items:center;gap:12px;margin:11px 0;font-size:14px}
   .settingRow input[type=range]{width:100%;accent-color:#57c93e;height:22px}
   .checkRow{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;font-weight:700}
   .checkRow input{width:20px;height:20px;accent-color:#57c93e}
@@ -239,8 +247,12 @@
     <span class="feat">🐷 Mobs</span>
     <span class="feat">🧪 10+ Mods</span>
     <span class="feat">🌅 Day / Night Cycle</span>
+    <span class="feat">🏠 ගෙවල් &amp; Tower</span>
+    <span class="feat">🕳 Caves &amp; Lava</span>
+    <span class="feat">🧟 Zombies (රෑට!)</span>
+    <span class="feat">🌧 Weather</span>
   </div>
-  <div class="cornerLbl" id="verLbl">RsCraft Mod Edition v1.0 — Browser Edition</div>
+  <div class="cornerLbl" id="verLbl">RsCraft Mod Edition v1.1 — Browser Edition</div>
   <div class="cornerLbl" id="powerLbl">Made with ❤️ in Sri Lanka 🇱🇰</div>
 </div>
 
@@ -268,6 +280,12 @@
       💎 වටිනා දේවල් හොයාගන්න — පොලොව යට Diamond Ore තියෙනවා! X-Ray mod එක දැම්මොත් පේනවා 👀<br>
       🍀 <b>Lucky Block</b> එකක් කඩලා බලන්න — surprise එකක් ලැබෙන්න පුළුවන්... නැත්තම් explosion එකක්! 😅<br>
       🐷 pigs ලා, sheep ලා, cows ලා — creepers ලාගෙන් පරිස්සම් වෙන්න, එයාලා පිපිරෙනවා!
+    </div>
+    <div class="infoBox">
+      🖱️ <b>Right-click දේවල්:</b> 🛏 Bed එක උඩ right-click = නිදාගන්න (රෑට උදේ වෙනවා, spawn point set වෙනවා) ·
+      📦 Chest එක උඩ right-click = loot ගන්න · 🍉 Melon / 🎂 Cake උඩ right-click = කන්න!<br>
+      🏖 වැලිතියෙන්නේ (sand/gravel) වැටෙනවා පහළට — පරිස්සමෙන් හාරන්න! · 🔥 Lava එකට වැටුණොත් Space ඔබලා පිහිනන්න ·
+      🧊 Ice උඩ ලිස්සනවා · 🧟 රෑට zombies &amp; spiders එනවා — ගෙයක් ඇතුලේ නිදාගන්න හරි fight කරන්න! · 📸 <b>P</b> = screenshot
     </div>
     <div class="infoBox">📱 <b>Mobile:</b> Left joystick එකෙන් ඇවිදින්න, screen එක ඇඟිල්ලෙන් drag කරලා බලන්න, BREAK / PLACE බොත්තම් පාවිච්චි කරන්න.</div>
     <div style="text-align:center;margin-top:18px"><button class="mc-btn green" id="btnHowClose">✅ හරි, තේරුණා!</button></div>
@@ -302,6 +320,13 @@
         <div class="settingRow"><span>Time Speed</span><input type="range" id="setTimeSpeed" min="0" max="6" step="0.5"><span id="setTimeSpeedVal"></span></div>
         <label class="checkRow"><input type="checkbox" id="setSound" checked> 🔊 Sounds</label>
         <label class="checkRow"><input type="checkbox" id="setShadows" checked> 🌑 Shadows</label>
+        <div class="settingRow"><span>Difficulty</span><select id="setDifficulty" style="background:#222;color:#fff;border:2px solid #000;padding:7px;font-weight:700;font-size:14px">
+          <option value="peaceful">🕊 Peaceful</option>
+          <option value="easy">🙂 Easy</option>
+          <option value="normal" selected>⚔️ Normal</option>
+          <option value="hard">💀 Hard</option>
+        </select><span></span></div>
+        <label class="checkRow"><input type="checkbox" id="setAutoSave" checked> 💾 Auto-save (සෑම 45s)</label>
       </div>
       <div>
         <div class="secTitle">🧪 Mods — on/off කරන්න</div>
@@ -316,6 +341,8 @@
           <button class="mc-btn small" data-action="mobParty">🐷 Mob Party</button>
           <button class="mc-btn small" data-action="heal">❤️ Full Heal</button>
           <button class="mc-btn small" data-action="clearFx">🧹 Clear Entities</button>
+          <button class="mc-btn small" data-action="weatherNow">🌧 වැස්සක් දාන්න!</button>
+          <button class="mc-btn small" data-action="photo">📸 Screenshot</button>
         </div>
         <div class="infoBox" style="margin-top:16px">💡 <b>Tip:</b> Fly + Jetpack එකට දැම්මොත්... බලන්නකෝ! 🌈 Rainbow Trail එකත් on කළාම ඔයා යන තැන rainbow පාරක් හැදෙනවා.</div>
       </div>
@@ -340,6 +367,8 @@
         <div id="recipes"></div>
         <div class="secTitle" style="margin-top:16px">📊 ඔයාගේ Stats</div>
         <div class="statGrid" id="statsPanel"></div>
+        <div class="secTitle" style="margin-top:16px">🏆 Achievements (<span id="achCount">0</span>/13)</div>
+        <div id="achPanel"></div>
       </div>
     </div>
     <div style="text-align:center;margin-top:18px"><button class="mc-btn green" id="btnInvClose">✅ ඔයාට යන්න — Back to Game [E]</button></div>
@@ -353,6 +382,7 @@
   <div id="loadText">Preparing terrain...</div>
 </div>
 
+<div id="deathScreen" class="hidden"><div><div class="deathTitle">💀 YOU DIED!</div><div id="deathReason"></div><div id="deathStats"></div></div></div>
 <div id="fadeBlack"></div>
 
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -374,8 +404,8 @@ function hashString(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCod
 function pixHash(x,y,salt){const n=Math.sin(x*127.1+y*311.7+salt*74.7)*43758.5453;return n-Math.floor(n)}
 
 /* ---------------- Block & tile definitions ---------------- */
-const T = {GRASS_TOP:0,GRASS_SIDE:1,DIRT:2,STONE:3,COBBLE:4,PLANKS:5,LOG_SIDE:6,LOG_TOP:7,LEAVES:8,SAND:9,GLASS:10,BRICK:11,TNT_SIDE:12,TNT_TOP:13,DIAMOND_ORE:14,COAL_ORE:15,BEDROCK:16,SNOW:17,GRAVEL:18,CRAFTING:19,FURNACE:20,DIAMOND_BLOCK:21,GOLD_BLOCK:22,WATER:23,BOOKSHELF:24,LUCKY:25,RAINBOW:26,GLOW:27,OBSIDIAN:28,MOSSY:29,PUMPKIN_TOP:30,PUMPKIN_SIDE:31,SANDSTONE:32,TERRACOTTA:33,SPONGE:34,CACTUS:35};
-const B = {AIR:0,GRASS:1,DIRT:2,STONE:3,COBBLE:4,PLANKS:5,LOG:6,LEAVES:7,SAND:8,GLASS:9,BRICK:10,TNT:11,DIAMOND_ORE:12,COAL_ORE:13,BEDROCK:14,SNOW:15,GRAVEL:16,CRAFTING:17,FURNACE:18,DIAMOND_BLOCK:19,GOLD_BLOCK:20,WATER:21,BOOKSHELF:22,LUCKY:23,RAINBOW:24,GLOW:25,OBSIDIAN:26,PUMPKIN:27,MOSSY:28,TERRACOTTA:29,SPONGE:30,SANDSTONE:31,CACTUS:32};
+const T = {GRASS_TOP:0,GRASS_SIDE:1,DIRT:2,STONE:3,COBBLE:4,PLANKS:5,LOG_SIDE:6,LOG_TOP:7,LEAVES:8,SAND:9,GLASS:10,BRICK:11,TNT_SIDE:12,TNT_TOP:13,DIAMOND_ORE:14,COAL_ORE:15,BEDROCK:16,SNOW:17,GRAVEL:18,CRAFTING:19,FURNACE:20,DIAMOND_BLOCK:21,GOLD_BLOCK:22,WATER:23,BOOKSHELF:24,LUCKY:25,RAINBOW:26,GLOW:27,OBSIDIAN:28,MOSSY:29,PUMPKIN_TOP:30,PUMPKIN_SIDE:31,SANDSTONE:32,TERRACOTTA:33,SPONGE:34,CACTUS:35,LAVA:36,ICE:37,STONE_BRICKS:38,SNOW_GRASS_SIDE:39,HAY_SIDE:40,HAY_TOP:41,MELON_SIDE:42,MELON_TOP:43,TORCH:44,BED:45,CHEST:46,CHEST_OPEN:47,CLAY:48,MUSHROOM_SIDE:49,MUSHROOM_TOP:50,BASALT:51,CAKE_SIDE:52,CAKE_TOP:53};
+const B = {AIR:0,GRASS:1,DIRT:2,STONE:3,COBBLE:4,PLANKS:5,LOG:6,LEAVES:7,SAND:8,GLASS:9,BRICK:10,TNT:11,DIAMOND_ORE:12,COAL_ORE:13,BEDROCK:14,SNOW:15,GRAVEL:16,CRAFTING:17,FURNACE:18,DIAMOND_BLOCK:19,GOLD_BLOCK:20,WATER:21,BOOKSHELF:22,LUCKY:23,RAINBOW:24,GLOW:25,OBSIDIAN:26,PUMPKIN:27,MOSSY:28,TERRACOTTA:29,SPONGE:30,SANDSTONE:31,CACTUS:32,LAVA:33,ICE:34,STONE_BRICKS:35,SNOWY_GRASS:36,HAY:37,MELON:38,TORCH:39,BED:40,CHEST:41,CHEST_OPEN:42,CLAY:43,MUSHROOM:44,BASALT:45,CAKE:46};
 /* icon = tile used for HUD previews */
 const BLOCK_DEFS = {};
 function defBlock(id,name,o){BLOCK_DEFS[id]=Object.assign({id,name,opaque:true,solid:true,icon:o.all??o.side??o.top,color:'#888'},o)}
@@ -411,11 +441,25 @@ defBlock(B.TERRACOTTA,'Terracotta',{all:T.TERRACOTTA,color:'#c06a4a'});
 defBlock(B.SPONGE,'Sponge',{all:T.SPONGE,color:'#e3dd4e'});
 defBlock(B.SANDSTONE,'Sandstone',{top:T.SANDSTONE,bottom:T.SANDSTONE,side:T.SANDSTONE,color:'#d9cb96'});
 defBlock(B.CACTUS,'Cactus 🌵',{top:T.CACTUS,bottom:T.CACTUS,side:T.CACTUS,color:'#2e8f2e'});
+defBlock(B.LAVA,'Lava Bucket 🔥',{all:T.LAVA,opaque:false,solid:false,color:'#ff6a00'});
+defBlock(B.ICE,'Ice',{all:T.ICE,color:'#a8dcff'});
+defBlock(B.STONE_BRICKS,'Stone Bricks',{all:T.STONE_BRICKS,color:'#7a7a7a'});
+defBlock(B.SNOWY_GRASS,'Snowy Grass',{top:T.SNOW,bottom:T.DIRT,side:T.SNOW_GRASS_SIDE,color:'#eef7ff'});
+defBlock(B.HAY,'Hay Bale',{top:T.HAY_TOP,bottom:T.HAY_TOP,side:T.HAY_SIDE,color:'#e8c832'});
+defBlock(B.MELON,'Melon 🍉',{top:T.MELON_TOP,bottom:T.MELON_TOP,side:T.MELON_SIDE,color:'#57a83e'});
+defBlock(B.TORCH,'Torch 🔦',{all:T.TORCH,color:'#ffb03a'});
+defBlock(B.BED,'Bed 🛏',{all:T.BED,color:'#d83a34'});
+defBlock(B.CHEST,'Chest 📦',{all:T.CHEST,color:'#9a6b32'});
+defBlock(B.CHEST_OPEN,'Chest (opened)',{all:T.CHEST_OPEN,color:'#9a6b32'});
+defBlock(B.CLAY,'Clay',{all:T.CLAY,color:'#9aa3b8'});
+defBlock(B.MUSHROOM,'Mushroom 🍄',{top:T.MUSHROOM_TOP,bottom:T.MUSHROOM_SIDE,side:T.MUSHROOM_SIDE,color:'#e8e0c8'});
+defBlock(B.BASALT,'Basalt',{all:T.BASALT,color:'#3d3d46'});
+defBlock(B.CAKE,'Cake 🎂',{top:T.CAKE_TOP,bottom:T.CAKE_SIDE,side:T.CAKE_SIDE,color:'#fff2f2'});
 const DEFS = id => BLOCK_DEFS[id];
-const PLACEABLE = [B.GRASS,B.DIRT,B.STONE,B.COBBLE,B.PLANKS,B.LOG,B.LEAVES,B.SAND,B.GLASS,B.BRICK,B.TNT,B.SNOW,B.GRAVEL,B.CRAFTING,B.FURNACE,B.DIAMOND_BLOCK,B.GOLD_BLOCK,B.WATER,B.BOOKSHELF,B.LUCKY,B.RAINBOW,B.GLOW,B.OBSIDIAN,B.PUMPKIN,B.MOSSY,B.TERRACOTTA,B.SPONGE,B.SANDSTONE,B.CACTUS,B.DIAMOND_ORE,B.COAL_ORE];
+const PLACEABLE = [B.GRASS,B.DIRT,B.STONE,B.COBBLE,B.PLANKS,B.LOG,B.LEAVES,B.SAND,B.GLASS,B.BRICK,B.TNT,B.SNOW,B.GRAVEL,B.CRAFTING,B.FURNACE,B.DIAMOND_BLOCK,B.GOLD_BLOCK,B.WATER,B.BOOKSHELF,B.LUCKY,B.RAINBOW,B.GLOW,B.OBSIDIAN,B.PUMPKIN,B.MOSSY,B.TERRACOTTA,B.SPONGE,B.SANDSTONE,B.CACTUS,B.DIAMOND_ORE,B.COAL_ORE,B.ICE,B.STONE_BRICKS,B.SNOWY_GRASS,B.HAY,B.MELON,B.TORCH,B.BED,B.CHEST,B.CLAY,B.MUSHROOM,B.BASALT,B.CAKE,B.LAVA];
 
 /* ---------------- Procedural pixel-art texture atlas ---------------- */
-const ATLAS_COLS=6, ATLAS_ROWS=6, TILE_PX=32, PIX=16; // 16x16 pixels per tile, 2px each
+const ATLAS_COLS=8, ATLAS_ROWS=8, TILE_PX=32, PIX=16; // 16x16 pixels per tile, 2px each
 const atlasCanvas=document.createElement('canvas'); atlasCanvas.width=ATLAS_COLS*TILE_PX; atlasCanvas.height=ATLAS_ROWS*TILE_PX;
 const actx=atlasCanvas.getContext('2d');
 
@@ -476,6 +520,24 @@ function drawAtlas(){
   drawTile(T.TERRACOTTA,(px,c,P)=>{baseFill(px,P,['#c06a4a','#b35f3f','#cb7553','#a85638']);speckle(px,P,['#8a3f26','#d98a64'],0.14,5)});
   drawTile(T.SPONGE,(px,c,P)=>{baseFill(px,P,['#e3dd4e','#d8d23e','#eee75e']);for(let i=0;i<14;i++){const x=Math.floor(P(i,3)*15),y=Math.floor(P(i,4)*15);px(x,y,'#a8a01e');if(x<15)px(x+1,y,'#a8a01e')}});
   drawTile(T.CACTUS,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col=pickShade(x,y,151,['#2e8f2e','#278026','#359c35']);if(x===0||x===15)col='#1e6b1e';if(x>=7&&x<=8)col='#49b34a';if(pixHash(x,y,153)<0.05)col='#e8f5d8';px(x,y,col)}});
+  drawTile(T.LAVA,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const cx=Math.floor(x/3),cy=Math.floor(y/3);px(x,y,pickShade(cx,cy,161,['#ff6a00','#ff7d14','#e65100','#ff9a2e','#ffc21e']))}});
+  drawTile(T.ICE,(px,c,P)=>{baseFill(px,P,['#a8dcff','#bde6ff','#94d2fa','#c9efff']);for(let i=0;i<6;i++){let x=Math.floor(P(i,5)*12),y=Math.floor(P(i,6)*12);for(let s2=0;s2<5;s2++){px(clamp(x+s2,0,15),clamp(y+((s2>1)?1:0),0,15),'#eafaff')}}});
+  drawTile(T.STONE_BRICKS,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=Math.floor(y/4),off=row%2?4:0;if(y%4===0||((x+off)%8)===0)px(x,y,'#4f4f4f');else{const bid=Math.floor((x+off)/8);px(x,y,pickShade(bid,row,171,['#7d7d7d','#747474','#858585','#6e6e6e']))}}});
+  drawTile(T.SNOW_GRASS_SIDE,(px,c,P)=>{baseFill(px,P,DIRT,2);for(let x=0;x<16;x++){const d=4+Math.floor(P(x,55)*3);for(let y=0;y<d;y++)px(x,y,pickShade(x,y,172,['#f4fbff','#eaf6ff','#ffffff']))}});
+  drawTile(T.HAY_SIDE,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col=pickShade(x,y,181,['#e8c832','#dfbd28','#f2d24d']);if(y%5===0)col='#b8931c';px(x,y,col)}});
+  drawTile(T.HAY_TOP,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.floor(Math.max(Math.abs(x-7.5),Math.abs(y-7.5)));px(x,y,d%2===0?'#e8c832':'#c9a420')}});
+  drawTile(T.MELON_SIDE,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col=pickShade(x,y,191,['#57a83e','#4c9934','#63b848']);if(x%4===0)col='#2e6b1e';px(x,y,col)}});
+  drawTile(T.MELON_TOP,(px,c,P)=>{baseFill(px,P,['#57a83e','#4c9934','#63b848'],191);px(7,7,'#2e6b1e');px(8,7,'#2e6b1e');px(7,8,'#2e6b1e');px(8,8,'#2e6b1e')});
+  drawTile(T.TORCH,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col='#00000000';if(x>=7&&x<=8&&y>=6)col='#7a5526';if(y<6&&x>=5&&x<=10){const d=Math.abs(x-7.5)+y*0.4;col=d<2?'#ffe95e':d<3.4?'#ffb03a':'#ff7d14'}px(x,y,col)}});
+  drawTile(T.BED,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col;if(y<4)col='#f2ede2';else if(y===4)col='#b9ac96';else col=pickShade(x,y,201,['#d83a34','#c9302c','#e2443c']);px(x,y,col)}});
+  drawTile(T.CHEST,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col=pickShade(x,y,211,['#9a6b32','#8a5f2c','#a8783d']);if(y===7||y===8)col='#4f3b22';if(x>=7&&x<=8&&y>=6&&y<=10)col='#ffd83d';px(x,y,col)}});
+  drawTile(T.CHEST_OPEN,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col=pickShade(x,y,211,['#9a6b32','#8a5f2c','#a8783d']);if(y<4)col='#14100a';else if(y===7||y===8)col='#4f3b22';if(x>=7&&x<=8&&y>=6&&y<=10)col='#ffd83d';px(x,y,col)}});
+  drawTile(T.CLAY,(px,c,P)=>{baseFill(px,P,['#9aa3b8','#8f99ad','#a5aebf','#878fa3'])});
+  drawTile(T.MUSHROOM_SIDE,(px,c,P)=>{baseFill(px,P,['#e8e0c8','#ddd2b2','#f2ead4'],221);speckle(px,P,['#c9b992'],0.12,6)});
+  drawTile(T.MUSHROOM_TOP,(px,c,P)=>{baseFill(px,P,['#d83a34','#c9302c','#e2443c'],231);for(let i=0;i<10;i++){const x=Math.floor(P(i,7)*15),y=Math.floor(P(i,8)*15);px(x,y,'#ffffff');if(x<15)px(x+1,y,'#ffffff')}});
+  drawTile(T.BASALT,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const stripe=[0,1,2,1,0,2,3,1][Math.floor(x/2)];px(x,y,['#3d3d46','#34343c','#464652','#2b2b33'][stripe])}});
+  drawTile(T.CAKE_SIDE,(px,c,P)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let col='#fff6ea';if(y>=4&&y<=8)col='#ffb3d9';if(y>12)col='#7a4a21';if(pixHash(x,y,241)<0.05&&y>=4&&y<=8)col='#e23b3b';px(x,y,col)}});
+  drawTile(T.CAKE_TOP,(px,c,P)=>{baseFill(px,P,['#fff6ea','#fffaf0'],241);for(let y=4;y<12;y++)for(let x=4;x<12;x++)if(pixHash(x,y,243)<0.3)px(x,y,'#ffb3d9');px(7,7,'#e23b3b');px(8,7,'#e23b3b');px(7,8,'#e23b3b');px(8,8,'#e23b3b')});
 }
 drawAtlas();
 
@@ -504,8 +566,8 @@ const bIdx=(x,y,z)=>(y*WZ+z)*WX+x;
 const inBounds=(x,y,z)=>x>=0&&x<WX&&y>=0&&y<WY&&z>=0&&z<WZ;
 function getBlock(x,y,z){if(y<0)return B.BEDROCK;if(!inBounds(x,y,z))return B.AIR;return blocks[bIdx(x,y,z)]}
 function setBlock(x,y,z,v){if(inBounds(x,y,z))blocks[bIdx(x,y,z)]=v}
-function isSolidAt(x,y,z){if(y<0)return true;if(y>=WY)return false;if(x<0||x>=WX||z<0||z>=WZ)return true;const id=blocks[bIdx(x,y,z)];return id!==0&&id!==B.WATER}
-function topSolidY(x,z){for(let y=WY-1;y>=0;y--){const id=getBlock(x,y,z);if(id!==0&&id!==B.WATER)return y}return -1}
+function isSolidAt(x,y,z){if(y<0)return true;if(y>=WY)return false;if(x<0||x>=WX||z<0||z>=WZ)return true;const id=blocks[bIdx(x,y,z)];return id!==0&&id!==B.WATER&&id!==B.LAVA}
+function topSolidY(x,z){for(let y=WY-1;y>=0;y--){const id=getBlock(x,y,z);if(id!==0&&id!==B.WATER&&id!==B.LAVA)return y}return -1}
 function topBlock(x,z){const y=topSolidY(x,z);return y>=0?getBlock(x,y,z):B.AIR}
 
 let gameState='title'; // title | loading | playing | paused | inventory
@@ -514,12 +576,29 @@ let seedNum=12345,seedStr='12345';
 let dayTime=0.32, gameTime=0;
 let intentionalUnlock=false;
 let dragMode=false;
+let lockFailCount=0,lastLockFailAt=0;
 let shake=0;
 let explosionLight=null;
 
-const mods={fly:false,jetpack:false,speed:false,megaJump:false,superPunch:false,nightVision:false,xray:false,rainbow:false,bounce:false,luckyWorld:false,fastTime:false};
-const settings={sens:0.0023,fov:75,fog:110,timeSpeed:1,sound:true,shadows:true};
-const stats={mined:0,placed:0,kills:0,crafted:0,explosions:0,lucky:0};
+const mods={fly:false,jetpack:false,speed:false,megaJump:false,superPunch:false,nightVision:false,xray:false,rainbow:false,bounce:false,luckyWorld:false,fastTime:false,weather:false};
+const settings={sens:0.0023,fov:75,fog:110,timeSpeed:1,sound:true,shadows:true,difficulty:'normal',autoSave:true};
+const stats={mined:0,placed:0,kills:0,crafted:0,explosions:0,lucky:0,chests:0,sleeps:0};
+const achievements=new Set();
+const ACH_DEFS={
+  firstMine:{icon:'⛏️',name:'Getting Started',desc:'පළවෙනි block එක කැඩපු'},
+  firstPlace:{icon:'🧱',name:'Builder',desc:'පළවෙනි block එක තිබ්බ'},
+  woodcutter:{icon:'🪓',name:'Woodcutter',desc:'ලීයක් කැපුව'},
+  stoneminer:{icon:'🪨',name:'Stone Miner',desc:'ගලක් කැඩපු'},
+  diamond:{icon:'💎',name:'Diamond Hunter',desc:'Diamond Ore එකක් හම්බුණා'},
+  boom:{icon:'💥',name:'Boom!',desc:'පළවෙනි explosion එක'},
+  hunter:{icon:'🐷',name:'Hunter',desc:'Mob එකක් මැරුව'},
+  lucky:{icon:'🍀',name:'Feeling Lucky',desc:'Lucky Block එකක් කැඩපු'},
+  treasure:{icon:'📦',name:'Treasure Hunter',desc:'Chest එකක loot හම්බුණා'},
+  sleep:{icon:'🛏️',name:'Sweet Dreams',desc:'Bed එකේ නිදාගත්තා'},
+  peak:{icon:'🏔️',name:'Mountain Climber',desc:'හිම කන්ද උඩට නැග්ගා'},
+  builder:{icon:'🏠',name:'Home Builder',desc:'Blocks 25ක් තිබ්බ'},
+  masterbuilder:{icon:'👑',name:'Master Builder',desc:'Blocks 100ක් තිබ්බ'},
+};
 let hotbar=[B.GRASS,B.DIRT,B.STONE,B.PLANKS,B.LOG,B.GLASS,B.BRICK,B.TNT,B.LUCKY];
 let selectedSlot=0;
 
@@ -528,11 +607,11 @@ const player={
   yaw:0.6,pitch:-0.08,onGround:false,health:20,
   spawn:new THREE.Vector3(WX/2,20,WZ/2),
   width:0.3,height:1.8,eye:1.62,
-  bobPhase:0,lastStep:0,coyote:0,wasGround:false,fallPeakY:0,jumpHeld:false
+  bobPhase:0,lastStep:0,coyote:0,wasGround:false,fallPeakY:0,jumpHeld:false,lavaTimer:0,dead:false
 };
 
 /* ---------------- Three.js setup ---------------- */
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
@@ -572,6 +651,7 @@ const mobsGroup=new THREE.Group();scene.add(mobsGroup);
 const fxGroup=new THREE.Group();scene.add(fxGroup);
 const xrayGroup=new THREE.Group();scene.add(xrayGroup);
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+const signsGroup=new THREE.Group();scene.add(signsGroup);
 
 const highlight=new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002,1.002,1.002)),
@@ -637,7 +717,7 @@ function shouldDrawFace(blockId,def,nb){
 }
 function tileUV(tile,u,v){
   const col=tile%ATLAS_COLS,row=Math.floor(tile/ATLAS_COLS);
-  const inset=0.4/192;
+  const inset=0.4/(ATLAS_COLS*TILE_PX);
   const u0=col/ATLAS_COLS+inset,u1=(col+1)/ATLAS_COLS-inset;
   const v1=1-row/ATLAS_ROWS-inset,v0=1-(row+1)/ATLAS_ROWS+inset;
   return[lerp(u0,u1,u),lerp(v0,v1,v)];
@@ -710,6 +790,20 @@ function makeNoise(seed){
   function fbm(x,z,oct){let s=0,amp=0.5,f=1,norm=0;for(let i=0;i<oct;i++){s+=vnoise(x*f,z*f)*amp;norm+=amp;amp*=0.5;f*=2.03}return s/norm}
   return{fbm};
 }
+function makeNoise3(seed){
+  const h3=(x,y,z)=>{let n=(x*374761393+y*668265263+z*1274126177+seed*974634)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
+  const sm=t=>t*t*(3-2*t);
+  function vn3(x,y,z){
+    const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),xf=x-xi,yf=y-yi,zf=z-zi;
+    const u=sm(xf),v=sm(yf),w=sm(zf);
+    const c000=h3(xi,yi,zi),c100=h3(xi+1,yi,zi),c010=h3(xi,yi+1,zi),c110=h3(xi+1,yi+1,zi);
+    const c001=h3(xi,yi,zi+1),c101=h3(xi+1,yi,zi+1),c011=h3(xi,yi+1,zi+1),c111=h3(xi+1,yi+1,zi+1);
+    const x00=lerp(c000,c100,u),x10=lerp(c010,c110,u),x01=lerp(c001,c101,u),x11=lerp(c011,c111,u);
+    return lerp(lerp(x00,x10,v),lerp(x01,x11,v),w);
+  }
+  function fbm3(x,y,z,oct){let sum=0,amp=0.5,f=1,norm=0;for(let i=0;i<oct;i++){sum+=vn3(x*f,y*f,z*f)*amp;norm+=amp;amp*=0.5;f*=2.03}return sum/norm}
+  return{fbm3};
+}
 function terrainHeight(fbm,x,z){
   const cont=fbm(x*0.018,z*0.018,3);
   const hills=fbm(x*0.055+100,z*0.055+100,4);
@@ -721,8 +815,8 @@ async function generateWorld(seedStrIn,onProgress){
   seedStr=seedStrIn;
   seedNum=hashString(seedStrIn);
   const rand=mulberry32(seedNum);
-  const{fbm:x}= {fbm:makeNoise(seedNum).fbm};
   const noise=makeNoise(seedNum);
+  const noise3=makeNoise3(seedNum^0x9e3779b9);
   blocks.fill(0);
   for(let z=0;z<WZ;z++){
     for(let x=0;x<WX;x++){
@@ -738,18 +832,23 @@ async function generateWorld(seedStrIn,onProgress){
           else if(r<0.016)id=B.COAL_ORE;
         }
         else if(y<h){
-          id=beach?B.SAND:(rand()<0.07?B.GRAVEL:B.DIRT);
+          id=beach?(rand()<0.16?B.CLAY:B.SAND):(rand()<0.06?B.GRAVEL:B.DIRT);
           if(y===h-1&&h>WATER_LEVEL&&rand()<0.05)id=B.GRAVEL;
         }
         else{ // top
-          if(h<=WATER_LEVEL)id=rand()<0.3?B.GRAVEL:B.SAND;
+          if(h<=WATER_LEVEL)id=rand()<0.22?B.CLAY:(rand()<0.3?B.GRAVEL:B.SAND);
           else if(h<=WATER_LEVEL+1)id=B.SAND;
-          else if(h>=25)id=B.SNOW;
+          else if(h>=27)id=B.SNOW;
+          else if(h>=23)id=B.SNOWY_GRASS;
           else id=B.GRASS;
+        }
+        if((id===B.STONE||id===B.COAL_ORE)&&y>1&&y<h-2){
+          if(noise3.fbm3(x*0.055,y*0.085,z*0.055,3)>0.71)id=B.AIR;
+          else if(y<=3&&noise3.fbm3(x*0.04+300,y*0.08,z*0.04+300,2)>0.78)id=B.LAVA;
         }
         setBlock(x,y,z,id);
       }
-      if(h<WATER_LEVEL)for(let y=h+1;y<=WATER_LEVEL;y++)setBlock(x,y,z,B.WATER);
+      if(h<WATER_LEVEL){const cold=noise.fbm(x*0.03+900,z*0.03+900,2)>0.60;for(let y=h+1;y<=WATER_LEVEL;y++)setBlock(x,y,z,(y===WATER_LEVEL&&cold)?B.ICE:B.WATER)}
     }
     if(z%8===0){onProgress&&onProgress(5+ (z/WZ)*45,`ඇඳගැඹුරු terrain හදනවා... (${Math.round(z/WZ*100)}%)`);await nextFrame()}
   }
@@ -775,11 +874,12 @@ async function generateWorld(seedStrIn,onProgress){
   // cacti on sand + pumpkins on grass
   for(let i=0;i<40;i++){
     const x=1+Math.floor(rand()*(WX-2)),z=1+Math.floor(rand()*(WZ-2));
-    const h=topSolidY(x,z);if(h<0)return;
+    const h=topSolidY(x,z);if(h<0)continue;
     const tb=getBlock(x,h,z);
     if(tb===B.SAND&&h<=WATER_LEVEL+1){const ch=2+Math.floor(rand()*2);for(let y=h+1;y<=h+ch;y++)setBlock(x,y,z,B.CACTUS)}
     else if(tb===B.GRASS&&rand()<0.4)setBlock(x,h+1,z,B.PUMPKIN);
   }
+  buildStructures(rand);
   // surface lucky blocks
   scatterLuckyBlocks(10,rand);
   onProgress&&onProgress(52,'🌳 ගස් හදනවා... අවසන් වෙලා!');
@@ -792,12 +892,187 @@ async function generateWorld(seedStrIn,onProgress){
   onProgress&&onProgress(74,'📍 Spawn point හොයනවා...');
   await nextFrame();
   findSpawn();
+  buildSigns();
   placeInitialMobs();
   onProgress&&onProgress(88,'🗺 Map එක ඇඳ අවසන් කරන්න...');
   updateMinimap(true);
   onProgress&&onProgress(100,'හරි! ලෝකය ready! 🎉');
 }
 function nextFrame(){return new Promise(r=>requestAnimationFrame(()=>r()))}
+
+/* ---------------- Generated structures (houses, tower, temple, well) ---------------- */
+let structureData={house:null,tower:null,temple:null};
+function flattenForBuilding(cx,cz,r,baseY){
+  for(let x=cx-r;x<=cx+r;x++)for(let z=cz-r;z<=cz+r;z++){
+    if(x<1||x>=WX-1||z<1||z>=WZ-1)continue;
+    const top=topSolidY(x,z);
+    for(let y=baseY+1;y<WY;y++)setBlock(x,y,z,0);
+    if(top<baseY)for(let y=top+1;y<=baseY;y++)setBlock(x,y,z,B.DIRT);
+  }
+}
+function findBuildingSpot(rand,radius,minH,maxH){
+  const existing=[structureData.house,structureData.tower,structureData.temple].filter(Boolean);
+  for(let t=0;t<700;t++){
+    const cx=radius+2+Math.floor(rand()*(WX-2*radius-4));
+    const cz=radius+2+Math.floor(rand()*(WZ-2*radius-4));
+    if(existing.some(e=>Math.hypot(e.x-cx,e.z-cz)<13))continue;
+    let mn=999,mx=-999,ok=true;
+    for(let x=cx-radius;x<=cx+radius&&ok;x+=2)for(let z=cz-radius;z<=cz+radius&&ok;z+=2){
+      const h=topSolidY(x,z);const tb=getBlock(x,h,z);
+      if(h<minH||h>maxH||![B.GRASS,B.SAND,B.DIRT,B.SNOW,B.SNOWY_GRASS].includes(tb)){ok=false;break}
+      if(h<mn)mn=h;if(h>mx)mx=h;
+    }
+    if(!ok||mx-mn>2)continue;
+    return{x:cx,z:cz,baseY:clamp(Math.round((mn+mx)/2),2,WY-14)};
+  }
+  return null;
+}
+function buildHouse(rand){
+  const spot=findBuildingSpot(rand,4,WATER_LEVEL+1,21);if(!spot)return;
+  const cx=spot.x,cz2=spot.z,baseY=spot.baseY;
+  structureData.house={x:cx,z:cz2,y:baseY};
+  flattenForBuilding(cx,cz2,4,baseY);
+  const y0=baseY+1;
+  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)setBlock(cx+dx,y0,cz2+dz,B.PLANKS);
+  for(let ly=0;ly<3;ly++){
+    const y=y0+1+ly;
+    for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
+      if(Math.abs(dx)<3&&Math.abs(dz)<3)continue;
+      const corner=(Math.abs(dx)===3&&Math.abs(dz)===3);
+      let id=corner?B.LOG:B.PLANKS;
+      if(ly===1&&((dz===3&&dx===0&&false)||(dz<=0&&dx===0&&Math.abs(dz)===3)||(dz===0&&Math.abs(dx)===3)))id=B.GLASS;
+      if(dz===3&&dx===0&&ly<2)id=B.AIR; // doorway (south)
+      setBlock(cx+dx,y,cz2+dz,id);
+    }
+  }
+  // stepped pyramid roof
+  const roofLayers=[{r:4,y:y0+4},{r:3,y:y0+5},{r:3,y:y0+6,zr:2},{r:3,y:y0+7,zr:1}];
+  for(const L of roofLayers){
+    const zr=L.zr??L.r;
+    for(let dx=-L.r;dx<=L.r;dx++)for(let dz=-zr;dz<=zr;dz++)setBlock(cx+dx,L.y,cz2+dz,B.PLANKS);
+  }
+  setBlock(cx-1,y0+1,cz2-2,B.CRAFTING);
+  setBlock(cx+2,y0+1,cz2-2,B.FURNACE);
+  setBlock(cx-2,y0+1,cz2+2,B.BOOKSHELF);
+  setBlock(cx+2,y0+1,cz2+2,B.BED);
+  setBlock(cx,y0+1,cz2-2,B.CHEST);
+  setBlock(cx+1,y0+1,cz2+1,B.PUMPKIN);
+  setBlock(cx,y0+3,cz2,B.TORCH);
+}
+function buildTower(rand){
+  const spot=findBuildingSpot(rand,3,WATER_LEVEL+1,22);if(!spot)return;
+  const cx=spot.x,cz=spot.z,baseY=spot.baseY;
+  structureData.tower={x:cx,z:cz,y:baseY};
+  flattenForBuilding(cx,cz,3,baseY);
+  const y0=baseY+1;
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)setBlock(cx+dx,y0,cz+dz,B.STONE_BRICKS);
+  for(let ly=0;ly<8;ly++){
+    const y=y0+1+ly;
+    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+      if(Math.abs(dx)<2&&Math.abs(dz)<2)continue;
+      if(ly>5&&rand()<0.28)continue; // ruined top
+      let id=B.STONE_BRICKS;
+      if(ly===3&&((dz===0&&Math.abs(dx)===2)||(dx===0&&Math.abs(dz)===2)))id=B.GLASS;
+      if(ly===6&&((dz===0&&Math.abs(dx)===2)||(dx===0&&Math.abs(dz)===2)))id=B.GLASS;
+      if(dz===2&&dx===0&&ly<2)id=B.AIR; // door south
+      setBlock(cx+dx,y,cz+dz,id);
+    }
+  }
+  // interior staircase spiralling up
+  const path=[[-1,-1],[-1,0],[-1,1],[0,1],[1,1],[1,0],[1,-1],[0,-1]];
+  path.forEach(([dx,dz],i)=>setBlock(cx+dx,y0+1+i,cz+dz,B.PLANKS));
+  // top floor with a hole above the last step
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+    if(dx===0&&dz===-1)continue;
+    setBlock(cx+dx,y0+9,cz+dz,B.STONE_BRICKS);
+  }
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+    if(Math.abs(dx)===2||Math.abs(dz)===2){if(((dx+dz)%2+2)%2===0)setBlock(cx+dx,y0+10,cz+dz,B.STONE_BRICKS)}
+  }
+  setBlock(cx,y0+10,cz,B.CHEST);
+  setBlock(cx+1,y0+10,cz+1,B.GLOW);
+}
+function buildTemple(rand){
+  const spot=findBuildingSpot(rand,4,WATER_LEVEL+1,20);if(!spot)return;
+  const cx=spot.x,cz=spot.z,baseY=spot.baseY;
+  structureData.temple={x:cx,z:cz,y:baseY};
+  flattenForBuilding(cx,cz,4,baseY);
+  const y0=baseY+1;
+  for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)setBlock(cx+dx,y0,cz+dz,B.SANDSTONE);
+  for(let ly=0;ly<2;ly++){
+    const y=y0+1+ly;
+    for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++){
+      if(Math.abs(dx)<4&&Math.abs(dz)<4)continue;
+      let id=B.SANDSTONE;
+      if(dz===4&&dx===0&&ly<2)id=B.AIR;
+      if(ly===1&&dz===-4&&dx===0)id=B.GLOW;
+      setBlock(cx+dx,y,cz+dz,id);
+    }
+  }
+  for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)setBlock(cx+dx,y0+3,cz+dz,B.SANDSTONE);
+  for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)setBlock(cx+dx,y0+4,cz+dz,B.SANDSTONE);
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)setBlock(cx+dx,y0+5,cz+dz,B.SAND);
+  setBlock(cx,y0+1,cz-2,B.CHEST);
+  setBlock(cx-2,y0+1,cz-2,B.GLOW);
+  setBlock(cx+2,y0+1,cz-2,B.GLOW);
+}
+function buildWell(rand){
+  const spot=findBuildingSpot(rand,2,WATER_LEVEL+1,22);if(!spot)return;
+  const cx=spot.x,cz=spot.z,baseY=spot.baseY;
+  flattenForBuilding(cx,cz,2,baseY);
+  const y0=baseY+1;
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+    if(dx===0&&dz===0){setBlock(cx,y0,cz,B.WATER);continue}
+    setBlock(cx+dx,y0,cz+dz,B.STONE_BRICKS);
+  }
+  for(const[dx,dz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
+    setBlock(cx+dx,y0+1,cz+dz,B.LOG);setBlock(cx+dx,y0+2,cz+dz,B.LOG);
+  }
+  setBlock(cx,y0+3,cz,B.PLANKS);setBlock(cx,y0+3,cz-1,B.PLANKS);setBlock(cx,y0+3,cz+1,B.PLANKS);
+  setBlock(cx-1,y0+3,cz,B.PLANKS);setBlock(cx+1,y0+3,cz,B.PLANKS);
+}
+function buildStructures(rand){
+  buildHouse(rand);
+  buildTower(rand);
+  buildTemple(rand);
+  buildWell(rand);
+}
+function createSign(lines,x,y,z,rotY,w=2.0){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotY;signsGroup.add(g);
+  const postMat=mobMat('#6b5334');
+  mbox(g,-w*0.32,0.35,0,0.11,0.7,0.11,postMat);
+  mbox(g,w*0.32,0.35,0,0.11,0.7,0.11,postMat);
+  const cv=document.createElement('canvas');cv.width=512;cv.height=256;
+  const c=cv.getContext('2d');
+  c.fillStyle='#8a6d3a';c.fillRect(0,0,512,256);
+  c.strokeStyle='#4f3b22';c.lineWidth=18;c.strokeRect(9,9,494,238);
+  for(let i=0;i<40;i++){c.fillStyle=Math.random()<0.5?'rgba(0,0,0,0.08)':'rgba(255,255,255,0.07)';c.fillRect(Math.random()*512,Math.random()*256,24,4)}
+  c.textAlign='center';
+  lines.forEach((ln,i)=>{
+    c.font=(i===0?'800 52px':'700 40px')+' "Noto Sans Sinhala", sans-serif';
+    c.fillStyle=i===0?'#ffe95e':'#ffffff';
+    c.shadowColor='#000';c.shadowBlur=0;c.shadowOffsetX=3;c.shadowOffsetY=3;
+    c.fillText(ln,256,78+i*62);
+  });
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.5),new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}));
+  board.position.set(0,0.95,0.03);board.castShadow=true;g.add(board);
+}
+function buildSigns(){
+  while(signsGroup.children.length)signsGroup.remove(signsGroup.children[0]);
+  const sx=Math.floor(player.spawn.x),sz=Math.floor(player.spawn.z);
+  const sy=topSolidY(clamp(sx+1,0,WX-1),clamp(sz,0,WZ-1))+1;
+  createSign(['RsCraft World','Seed: '+seedStr,'ආයුබොවන්! 👋'],sx+1.6,sy,sz+0.6,player.yaw);
+  if(structureData.house){
+    const h=structureData.house;
+    createSign(['🏠 ගෙයක්!','Chest එක බලන්න','Right-click = loot'],h.x+1.8,h.y+2,h.z+5.2,0,1.7);
+  }
+  if(structureData.tower){
+    const t=structureData.tower;
+    createSign(['🗼 Tower','උඩට නගින්න!','Chest එක උඩ තියෙනවා'],t.x+2.6,t.y+2,t.z+3.4,0,1.7);
+  }
+}
+
 function scatterLuckyBlocks(count,rand){
   for(let i=0;i<count;i++){
     for(let t=0;t<20;t++){
@@ -957,6 +1232,22 @@ function spawnFallingBlock(x,y,z,id,opts={}){
   entities.push({mesh,id,pos:new THREE.Vector3(x,y,z),vel:opts.vel||new THREE.Vector3(0,0,0),fuse:opts.fuse??-1,landed:false,spin:opts.spin||0});
 }
 function removeEntity(e){fxGroup.remove(e.mesh);e.mesh.geometry===unitBox;Array.isArray(e.mesh.material)&&e.mesh.material.forEach(m=>{if(m.map&&m.map!==atlasTexture)m.map.dispose();m.dispose()})}
+function checkSandColumn(x,z){
+  if(x<0||x>=WX||z<0||z>=WZ)return;
+  let changed=false;
+  for(let y=1;y<WY;y++){
+    const id=getBlock(x,y,z);
+    if(id===B.SAND||id===B.GRAVEL){
+      const below=getBlock(x,y-1,z);
+      if(below===0||below===B.WATER||below===B.LAVA){
+        setBlock(x,y,z,0);
+        spawnFallingBlock(x+0.5,y+0.5,z+0.5,id);
+        changed=true;
+      }
+    }
+  }
+  if(changed)rebuildAt(x,z);
+}
 function updateEntities(dt){
   for(let i=entities.length-1;i>=0;i--){
     const e=entities[i];
@@ -974,8 +1265,8 @@ function updateEntities(dt){
           // settle as a real block
           const bx=clamp(Math.floor(e.pos.x),0,WX-1),bz=clamp(Math.floor(e.pos.z),0,WZ-1),by=clamp(Math.floor(e.pos.y),0,WY-1);
           const cur=getBlock(bx,by,bz);
-          if(cur===0||cur===B.WATER){
-            setBlock(bx,by,bz,e.id);rebuildAt(bx,bz);
+          if(cur===0||cur===B.WATER||cur===B.LAVA){
+            setBlock(bx,by,bz,e.id);rebuildAt(bx,bz);checkSandColumn(bx,bz);
             spawnParticles(new THREE.Vector3(bx+0.5,by+0.5,bz+0.5),DEFS(e.id).color,10,2.4,0.5,-8,2,0.9);
           }
           removeEntity(e);entities.splice(i,1);continue;
@@ -1001,20 +1292,29 @@ function updateEntities(dt){
 
 /* ---------------- Explosions & lucky blocks ---------------- */
 function explode(cx,cy,cz,radius=3.4){
-  stats.explosions++;
+  stats.explosions++;unlockAch('boom');
   const R=Math.ceil(radius);
   const toIgnite=[];
+  const affectedChunks=new Set();
   let destroyed=0;
   for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let z=Math.floor(cz-R);z<=cz+R;z++)for(let x=Math.floor(cx-R);x<=cx+R;x++){
     if(!inBounds(x,y,z))continue;
     const d=Math.sqrt((x+0.5-cx)**2+(y+0.5-cy)**2+(z+0.5-cz)**2);
     if(d>radius*(0.75+Math.random()*0.35))continue;
     const id=getBlock(x,y,z);
-    if(id===0||id===B.BEDROCK||id===B.WATER)continue;
+    if(id===0||id===B.BEDROCK||id===B.WATER||id===B.LAVA)continue;
     setBlock(x,y,z,0);destroyed++;
     if(id===B.TNT)toIgnite.push([x,y,z]);
+    const ccx=Math.floor(x/CHUNK),ccz=Math.floor(z/CHUNK);
+    affectedChunks.add(ccx+','+ccz);
+    const lx2=x-ccx*CHUNK,lz2=z-ccz*CHUNK;
+    if(lx2===0&&ccx>0)affectedChunks.add((ccx-1)+','+ccz);
+    if(lx2===CHUNK-1&&ccx<CHUNKS_X-1)affectedChunks.add((ccx+1)+','+ccz);
+    if(lz2===0&&ccz>0)affectedChunks.add(ccx+','+(ccz-1));
+    if(lz2===CHUNK-1&&ccz<CHUNKS_Z-1)affectedChunks.add(ccx+','+(ccz+1));
   }
-  rebuildAllChunks();
+  for(const k of affectedChunks){const[a3,b3]=k.split(',').map(Number);buildChunk(a3,b3)}
+  for(let x2=Math.floor(cx-R-1);x2<=Math.floor(cx+R+1);x2++)for(let z2=Math.floor(cz-R-1);z2<=Math.floor(cz+R+1);z2++)checkSandColumn(x2,z2);
   for(const[x,y,z]of toIgnite){
     spawnFallingBlock(x+0.5,y+0.6,z+0.5,B.TNT,{fuse:0.25+Math.random()*0.5,vel:new THREE.Vector3((Math.random()-0.5)*3,3,(Math.random()-0.5)*3)});
   }
@@ -1081,6 +1381,7 @@ function luckyEvent(x,y,z){
 /* ---------------- Mobs ---------------- */
 const mobs=[];
 const respawnQueue=[];
+let nightSpawnTimer=5;
 const mobMats={};
 function mobMat(color){const k='c'+color;if(!mobMats[k])mobMats[k]=new THREE.MeshLambertMaterial({color});return mobMats[k]}
 function mbox(parent,x,y,z,sx,sy,sz,mat){
@@ -1103,7 +1404,7 @@ function creeperFaceTexture(){
 let creeperFaceMat=null;
 function createMob(kind,x,z){
   const group=new THREE.Group();
-  const legs=[];let head=null;const flashMats=[];
+  const legs=[];let head=null;const flashMats=[];const arms=[];
   let hp=5,heightForHit=1.4;
   if(kind==='pig'){
     const pink=mobMat('#f2a4b8'),dark=mobMat('#d9829a'),snout=mobMat('#f7c3d1');
@@ -1135,6 +1436,34 @@ function createMob(kind,x,z){
     mbox(head,-0.34,0.18,0,0.16,0.08,0.08,white);mbox(head,0.34,0.18,0,0.16,0.08,0.08,white);
     mbox(head,-0.15,0.08,0.26,0.09,0.09,0.03,mobMat('#141414'));mbox(head,0.15,0.08,0.26,0.09,0.09,0.03,mobMat('#141414'));
     heightForHit=1.7;
+  }else if(kind==='zombie'){
+    const skin=mobMat('#5da244'),shirt=mobMat('#1f7a7a'),pants=mobMat('#2b3f9e'),dark=mobMat('#24502c');
+    legs.push(makeLeg(group,-0.18,0.1,dark,0.6,0.2),makeLeg(group,0.18,0.1,dark,0.6,0.2));
+    mbox(group,0,1.0,0,0.72,0.8,0.4,shirt);
+    mbox(group,0,0.62,0,0.66,0.18,0.38,pants);
+    for(const sgn of[-1,1]){
+      const armP=new THREE.Group();armP.position.set(sgn*0.46,1.32,0);group.add(armP);
+      const arm=new THREE.Mesh(unitBox,skin);arm.scale.set(0.17,0.66,0.17);arm.position.y=-0.3;arm.castShadow=true;armP.add(arm);
+      armP.rotation.x=-1.35;arms.push(armP);
+    }
+    head=new THREE.Group();head.position.set(0,1.66,0);group.add(head);
+    mbox(head,0,0,0,0.56,0.56,0.54,skin);
+    mbox(head,-0.14,0.05,0.28,0.1,0.1,0.03,mobMat('#101010'));mbox(head,0.14,0.05,0.28,0.1,0.1,0.03,mobMat('#101010'));
+    mbox(head,0,-0.16,0.28,0.3,0.1,0.03,dark);
+    heightForHit=2.0;hp=10;
+  }else if(kind==='spider'){
+    const body=mobMat('#2b2b33'),dark=mobMat('#17171d');
+    for(const sgn of[-1,1])for(let i=0;i<4;i++){
+      const legP=new THREE.Group();legP.position.set(sgn*0.48,0.55,-0.45+i*0.3);group.add(legP);
+      const leg=new THREE.Mesh(unitBox,dark);leg.scale.set(0.55,0.08,0.08);leg.position.x=sgn*0.27;leg.castShadow=true;legP.add(leg);
+      legP.rotation.z=sgn*0.45;legs.push(legP);
+    }
+    mbox(group,0,0.78,-0.12,0.95,0.6,1.15,body);
+    head=new THREE.Group();head.position.set(0,0.72,0.62);group.add(head);
+    mbox(head,0,0,0,0.6,0.48,0.5,body);
+    mbox(head,-0.16,0.08,0.26,0.11,0.11,0.03,mobMat('#ff2a2a'));mbox(head,0.16,0.08,0.26,0.11,0.11,0.03,mobMat('#ff2a2a'));
+    mbox(head,-0.08,-0.2,0.26,0.07,0.14,0.03,mobMat('#ffffff'));mbox(head,0.08,-0.2,0.26,0.07,0.14,0.03,mobMat('#ffffff'));
+    heightForHit=1.1;hp=8;
   }else{ // creeper
     const green=new THREE.MeshLambertMaterial({color:0x4caf2e});flashMats.push(green);
     const dark=mobMat('#3f9825');
@@ -1150,7 +1479,7 @@ function createMob(kind,x,z){
   group.position.set(x,gy+1,z);
   mobsGroup.add(group);
   const mob={kind,group,legs,head,hp,maxHp:hp,heading:Math.random()*Math.PI*2,vel:new THREE.Vector3(),velY:0,
-    wanderT:Math.random()*3,speedState:0,phase:Math.random()*6,moving:false,heightForHit,flashMats,fuseT:0,dead:false};
+    wanderT:Math.random()*3,speedState:0,phase:Math.random()*6,moving:false,heightForHit,flashMats,fuseT:0,dead:false,arms,attackCd:0,burnAcc:0};
   mobs.push(mob);
   return mob;
 }
@@ -1164,7 +1493,7 @@ function spawnMobNear(x,z,kind){
 }
 function placeInitialMobs(){
   while(mobs.length)removeMob(mobs[0]);
-  const kinds=['pig','sheep','cow','pig','sheep','cow','pig','sheep','creeper','creeper','cow','pig'];
+  const kinds=['pig','sheep','cow','pig','sheep','cow','pig','sheep','creeper','creeper','cow','pig','spider'];
   for(const k of kinds){
     for(let t=0;t<30;t++){
       const x=4+Math.random()*(WX-8),z=4+Math.random()*(WZ-8);
@@ -1186,14 +1515,26 @@ function damageMob(mob,dmg,fromDir){
   if(mob.hp<=0){
     mob.dead=true;stats.kills++;
     spawnParticles(mob.group.position.clone().add(new THREE.Vector3(0,0.9,0)),'#ffffff',26,3.6,0.7,-2,3,1.25);
-    const drops={pig:'🍖 +1 Porkchop ලැබුණා! (ඇඬෙයි!)',sheep:'🧶 +1 Wool ලැබුණා!',cow:'🥩 +1 Beef ලැබුණා!',creeper:'💥 Creeper එක මැරිලා! Gunpowder +1'};
+    const drops={pig:'🍖 +1 Porkchop ලැබුණා! (+2 ❤️ heal වුණා)',sheep:'🧶 +1 Wool ලැබුණා!',cow:'🥩 +1 Beef ලැබුණා!',creeper:'💥 Creeper එක මැරිලා! Gunpowder +1',zombie:'🧟 Zombie මැරිලා! Rotten Flesh +1',spider:'🕷 Spider මැරිලා! String +1'};
     addChat(drops[mob.kind]||'Mob මැරිලා!');sfx.mobDie();
-    if(mob.kind==='pig')player.health=clamp(player.health+2,0,20),updateHearts();
+    unlockAch('hunter');
+    if(mob.kind==='pig'){player.health=clamp(player.health+2,0,20);updateHearts()}
     removeMob(mob);
-    respawnQueue.push({time:gameTime+9,kind:mob.kind});
+    if(mob.kind!=='zombie'&&mob.kind!=='spider')respawnQueue.push({time:gameTime+9,kind:mob.kind});
   }
 }
 function updateMobs(dt){
+  // night hostile spawner
+  nightSpawnTimer-=dt;
+  if(isNightTime()&&settings.difficulty!=='peaceful'&&nightSpawnTimer<=0){
+    nightSpawnTimer=6+Math.random()*5;
+    const hostileCount=mobs.filter(m=>m.kind==='zombie'||m.kind==='spider').length;
+    if(hostileCount<4){
+      const kind=Math.random()<0.55?'zombie':'spider';
+      const ang=Math.random()*Math.PI*2,dist=13+Math.random()*8;
+      spawnMobNear(player.pos.x+Math.cos(ang)*dist,player.pos.z+Math.sin(ang)*dist,kind);
+    }
+  }
   // respawns
   for(let i=respawnQueue.length-1;i>=0;i--){
     if(gameTime>=respawnQueue[i].time){
@@ -1206,7 +1547,28 @@ function updateMobs(dt){
     const distP=Math.hypot(player.pos.x-p.x,player.pos.z-p.z);
     mob.wanderT-=dt;
     let speed=0;
-    if(mob.kind==='creeper'&&distP<4.2&&Math.abs(player.pos.y-p.y)<3){
+    const nightNow=isNightTime();
+    if(mob.kind==='zombie'&&!nightNow){
+      // zombies burn in daylight
+      mob.burnAcc+=dt;
+      if(Math.random()<dt*10)spawnParticles(p.clone().add(new THREE.Vector3(0,1.2,0)),'#ff9a2e',1,1.2,0.5,-2,2,1);
+      if(mob.burnAcc>0.5){mob.burnAcc=0;damageMob(mob,1,null);if(mob.dead)continue}
+      if(mob.wanderT<=0){mob.wanderT=1.5+Math.random()*3;mob.speedState=Math.random()<0.5?0:1;mob.heading+=(Math.random()-0.5)*2.4}
+      speed=mob.speedState?0.9:0;
+    }else if(((mob.kind==='zombie')||(mob.kind==='spider'&&nightNow))&&settings.difficulty!=='peaceful'){
+      mob.heading=Math.atan2(player.pos.x-p.x,player.pos.z-p.z);
+      speed=mob.kind==='zombie'?2.7:3.6;
+      mob.attackCd-=dt;
+      if(distP<1.6&&Math.abs(player.pos.y-p.y)<2.4&&mob.attackCd<=0){
+        mob.attackCd=1.15;
+        const baseDmg=mob.kind==='zombie'?2:2;
+        const dmg=settings.difficulty==='hard'?baseDmg+1:settings.difficulty==='easy'?1:baseDmg;
+        hurtPlayer(dmg,mob.kind==='zombie'?'🧟 Zombie එකක් ඔයාව අල්ලුවා!':'🕷 Spider එකක් ඔයාව පහර දුන්නා!');
+        const kx=player.pos.x-p.x,kz=player.pos.z-p.z,kl=Math.hypot(kx,kz)||1;
+        player.vel.x+=kx/kl*7;player.vel.z+=kz/kl*7;player.vel.y=Math.max(player.vel.y,4.5);
+        sfx.mobHit();
+      }
+    }else if(mob.kind==='creeper'&&distP<4.2&&Math.abs(player.pos.y-p.y)<3&&settings.difficulty!=='peaceful'){
       mob.fuseT+=dt;
       const flash=Math.sin(gameTime*(8+mob.fuseT*22))>0;
       mob.flashMats.forEach(m=>{m.emissive&&m.emissive.setScalar(flash?0.9:0)});
@@ -1253,6 +1615,7 @@ function updateMobs(dt){
     g.rotation.y=mob.heading;
     const sw=mob.moving?Math.sin(mob.phase)*0.65:0;
     mob.legs.forEach((leg,li)=>{leg.rotation.x=(li%2===0?sw:-sw)});
+    if(mob.arms&&mob.arms.length)mob.arms.forEach((a,ai)=>{a.rotation.x=-1.35+(mob.moving?Math.sin(mob.phase+ai*1.7)*0.16:Math.sin(gameTime*1.7+ai)*0.05)});
     if(mob.head)mob.head.rotation.x=mob.moving?Math.sin(mob.phase*0.9)*0.06:Math.sin(gameTime*0.7+mob.phase)*0.05;
   }
 }
@@ -1300,10 +1663,12 @@ function updateInputState(){
   if(mods.fly||mods.jetpack)inputState.sprint=keys.has('ControlLeft')||keys.has('KeyR');
 }
 function updatePlayer(dt){
+  if(player.dead)return;
   updateInputState();
-  const feetBlock=getBlock(Math.floor(player.pos.x),Math.floor(player.pos.y+0.4),Math.floor(player.pos.z));
+  const feetBlock=getBlock(Math.floor(player.pos.x),Math.floor(player.pos.y+0.15),Math.floor(player.pos.z));
   const eyeBlock=getBlock(Math.floor(player.pos.x),Math.floor(player.pos.y+1.4),Math.floor(player.pos.z));
   const inWater=feetBlock===B.WATER||eyeBlock===B.WATER;
+  const inLava=feetBlock===B.LAVA||eyeBlock===B.LAVA;
   const flying=mods.fly;
   const jetpack=mods.jetpack&&!flying;
   // wish direction
@@ -1318,7 +1683,10 @@ function updatePlayer(dt){
   if(inputState.sprint)speed*=1.55;
   if(mods.speed)speed*=1.65;
   if(inWater&&!flying)speed*=0.55;
-  const accel=flying?10:player.onGround?14:3.2;
+  if(inLava&&!flying)speed*=0.45;
+  const belowId=getBlock(Math.floor(player.pos.x),Math.floor(player.pos.y-0.2),Math.floor(player.pos.z));
+  const onIce=player.onGround&&belowId===B.ICE;
+  const accel=flying?10:player.onGround?(onIce?1.7:14):3.2;
   const rate=1-Math.exp(-accel*dt);
   player.vel.x+=(wx*speed-player.vel.x)*rate;
   player.vel.z+=(wz*speed-player.vel.z)*rate;
@@ -1342,7 +1710,19 @@ function updatePlayer(dt){
       }
       if(inputState.down)player.vel.y-=26*dt;
     }
+  }else if(inLava){
+    player.lavaTimer=0;
+    player.vel.y-=6*dt;player.vel.y*=Math.max(0,1-1.6*dt);
+    if(inputState.jump)player.vel.y=Math.min(player.vel.y+32*dt,4.4);
+    if(player.vel.y<-5)player.vel.y=-5;
+    player.lavaTimer+=dt;
+    if(player.lavaTimer>0.55){
+      player.lavaTimer=0;
+      hurtPlayer(2,'🔥 Lava එකට වැටුණා!',true);
+      spawnParticles(player.pos.clone().add(new THREE.Vector3(0,1,0)),'#ff9a2e',12,2.6,0.5,-4,3,1.1);
+    }
   }else if(inWater){
+    player.lavaTimer=0;
     player.vel.y-=7*dt;player.vel.y*=Math.max(0,1-2.2*dt);
     if(inputState.jump)player.vel.y=Math.min(player.vel.y+26*dt,3.6);
     if(player.vel.y<-4)player.vel.y=-4;
@@ -1378,7 +1758,7 @@ function updatePlayer(dt){
     const fallSpeed=-impactVel;
     spawnParticles(player.pos.clone().add(new THREE.Vector3(0,0.15,0)),'#cbbd9a',10,2.2,0.45,-8,1,0.9);
     if(fallSpeed>9)playNoise(0.12,0.16,500);
-    if(!flying&&!jetpack&&!inWater){
+    if(!flying&&!jetpack&&!inWater&&!inLava){
       if(mods.bounce&&fallSpeed>11){
         player.vel.y=Math.min(12,fallSpeed*0.55);player.onGround=false;sfx.boing();
         spawnParticles(player.pos.clone().add(new THREE.Vector3(0,0.2,0)),'#ff7ad9',16,3.4,0.6,-6,2,1);
@@ -1415,26 +1795,32 @@ function updatePlayer(dt){
   }
   player.wasGround=player.onGround;
 }
-function hurtPlayer(dmg,reason){
-  if(gameState!=='playing')return;
-  if(mods.bounce&&reason.includes('වැටුණා'))return;
+function hurtPlayer(dmg,reason,quiet=false){
+  if(gameState!=='playing'||player.dead)return;
+  if(mods.bounce&&reason&&reason.includes('වැටුණා'))return;
   player.health=clamp(player.health-dmg,0,20);updateHearts();sfx.hurt();
   flashDamage();
-  if(reason)addChat(`${reason} (-${dmg} ❤️)`);
+  if(reason&&!quiet)addChat(`${reason} (-${dmg} ❤️)`);
   if(player.health<=0)respawnPlayer(reason||'');
 }
 function flashDamage(){
   const h=$('hearts');h.style.filter='brightness(2.2)';setTimeout(()=>h.style.filter='',160);
 }
 function respawnPlayer(reason){
+  if(player.dead)return;
+  player.dead=true;player.vel.set(0,0,0);
   addChat(`💀 ඔයා මැරුණා! ${reason} — Respawn වෙනවා...`);
   sfx.mobDie();
+  $('deathReason').textContent=reason||'';
+  $('deathStats').textContent=`⛏ ${stats.mined} mined · 🧱 ${stats.placed} placed · 🐷 ${stats.kills} mobs · 🍀 ${stats.lucky} lucky`;
+  $('deathScreen').classList.remove('hidden');
   const fb=$('fadeBlack');fb.style.opacity='1';
   setTimeout(()=>{
-    player.pos.copy(player.spawn);player.vel.set(0,0,0);player.health=20;updateHearts();
+    player.pos.copy(player.spawn);player.vel.set(0,0,0);player.health=20;player.dead=false;updateHearts();
     fb.style.opacity='0';
+    $('deathScreen').classList.add('hidden');
     addChat('✨ Respawn වුණා! ආයෙත් try කරන්න!');
-  },650);
+  },1900);
 }
 
 /* ---------------- Voxel raycast (DDA) ---------------- */
@@ -1452,7 +1838,7 @@ function raycastVoxel(origin,dir,maxDist){
     else{z+=stepZ;t=tMaxZ;tMaxZ+=tDeltaZ;nx=0;ny=0;nz=-stepZ}
     if(t>maxDist)return null;
     const id=getBlock(x,y,z);
-    if(id!==0&&id!==B.WATER)return{x,y,z,id,nx,ny,nz,t};
+    if(id!==0&&id!==B.WATER&&id!==B.LAVA)return{x,y,z,id,nx,ny,nz,t};
   }
   return null;
 }
@@ -1474,7 +1860,7 @@ function updateTarget(){
 }
 function highlightMobsCheck(){
   const hit=raycastMob();
-  if(hit)$('targetName').textContent=hit.mob.kind==='creeper'?'💥 Creeper':hit.mob.kind==='pig'?'🐷 Pig':hit.mob.kind==='sheep'?'🐑 Sheep':'🐄 Cow';
+  if(hit)$('targetName').textContent=hit.mob.kind==='creeper'?'💥 Creeper':hit.mob.kind==='pig'?'🐷 Pig':hit.mob.kind==='sheep'?'🐑 Sheep':hit.mob.kind==='cow'?'🐄 Cow':hit.mob.kind==='zombie'?'🧟 Zombie':hit.mob.kind==='spider'?'🕷 Spider':'🐄 Cow';
   else $('targetName').textContent='';
 }
 function raycastMob(){
@@ -1494,7 +1880,7 @@ function raycastMob(){
 }
 let bedrockToastAt=0;
 function doBreak(){
-  if(gameState!=='playing')return;
+  if(gameState!=='playing'||player.dead)return;
   // mob first if closer
   const mobHit=raycastMob();
   const blockT=currentTarget?currentTarget.t:Infinity;
@@ -1528,18 +1914,77 @@ function doBreak(){
   }
   setBlock(x,y,z,0);rebuildAt(x,z);
   stats.mined++;
+  unlockAch('firstMine');
+  if(id===B.LOG)unlockAch('woodcutter');
+  if(id===B.STONE||id===B.COBBLE)unlockAch('stoneminer');
+  if(id===B.DIAMOND_ORE)unlockAch('diamond');
+  checkSandColumn(x,z);
   spawnParticles(center,DEFS(id).color,16,3.4,0.65,-10,2.5,1);
   sfx.breakBlock();
   if(id===B.DIAMOND_ORE){addChat('💎 Diamond Ore! පහළටම හාරන්නයි ඕනේ... තව තියෙනවා!');sfx.ding()}
   if(mods.xray&&(id===B.DIAMOND_ORE||id===B.DIAMOND_BLOCK))rebuildXray();
 }
+let lastInteractAt=-10;
+function tryInteract(){
+  if(!currentTarget)return false;
+  if(gameTime-lastInteractAt<0.9)return true; // consume repeat clicks briefly
+  const{x,y,z,id}=currentTarget;
+  const center=new THREE.Vector3(x+0.5,y+0.5,z+0.5);
+  if(id===B.BED){
+    lastInteractAt=gameTime;
+    player.spawn.set(x+0.5,y+1.01,z+0.5);
+    if(isNightTime()){
+      dayTime=0.30;stats.sleeps++;
+      player.pos.copy(player.spawn);player.vel.set(0,0,0);
+      unlockAch('sleep');
+      addChat('🛏️ නිදාගත්තා! උදේ වුණා ☀️ Spawn point මෙතනට set වුණා');
+    }else{
+      addChat('🛏️ Spawn point set වුණා! රෑට නිදාගන්න ආයෙත් right-click කරන්න');
+    }
+    spawnParticles(center,'#ff6b81',18,2.4,0.9,-1,2.5,1);
+    sfx.ding();
+    return true;
+  }
+  if(id===B.CHEST){
+    lastInteractAt=gameTime;
+    setBlock(x,y,z,B.CHEST_OPEN);rebuildAt(x,z);stats.chests++;
+    unlockAch('treasure');
+    const lootPool=[B.DIAMOND_BLOCK,B.GOLD_BLOCK,B.GLOW,B.RAINBOW,B.TNT,B.BOOKSHELF,B.CAKE,B.ICE,B.LUCKY,B.OBSIDIAN,B.BED,B.TORCH,B.MELON,B.HAY];
+    const loot=lootPool[Math.floor(Math.random()*lootPool.length)];
+    hotbar[selectedSlot]=loot;renderHotbar();renderInvHotbar();
+    spawnParticles(center,'#ffd83d',30,4,1,-4,4,1.2);
+    sfx.ding();
+    addChat(`📦 Chest loot! ලැබුණා: ${DEFS(loot).name} (hotbar slot ${selectedSlot+1})`);
+    showItemName(DEFS(loot).name);
+    return true;
+  }
+  if(id===B.CHEST_OPEN){lastInteractAt=gameTime;addChat('📦 මේ chest එක හිස් වෙලා තියෙන්නේ... loot අරන්!');return true}
+  if(id===B.MELON){
+    lastInteractAt=gameTime;
+    setBlock(x,y,z,0);rebuildAt(x,z);
+    player.health=clamp(player.health+4,0,20);updateHearts();
+    spawnParticles(center,'#7ddb4e',18,3,0.7,-8,2.5,1);
+    sfx.pop();addChat('🍉 Melon කෑවා! +2 ❤️');
+    return true;
+  }
+  if(id===B.CAKE){
+    lastInteractAt=gameTime;
+    setBlock(x,y,z,0);rebuildAt(x,z);
+    player.health=clamp(player.health+3,0,20);updateHearts();
+    spawnParticles(center,'#ffb3d9',20,3,0.8,-8,2.5,1);
+    sfx.pop();addChat('🎂 Cake කෑවා! +1.5 ❤️ Yummy!');
+    return true;
+  }
+  return false;
+}
 function doPlace(){
-  if(gameState!=='playing'||!currentTarget)return;
+  if(gameState!=='playing'||player.dead||!currentTarget)return;
+  if(tryInteract())return;
   const{x,y,z,nx,ny,nz}=currentTarget;
   const tx=x+nx,ty=y+ny,tz=z+nz;
   if(!inBounds(tx,ty,tz))return;
   const existing=getBlock(tx,ty,tz);
-  if(existing!==0&&existing!==B.WATER)return;
+  if(existing!==0&&existing!==B.WATER&&existing!==B.LAVA)return;
   const id=hotbar[selectedSlot];
   const def=DEFS(id);
   if(def.solid){
@@ -1550,6 +1995,10 @@ function doPlace(){
   }
   setBlock(tx,ty,tz,id);rebuildAt(tx,tz);
   stats.placed++;
+  unlockAch('firstPlace');
+  if(stats.placed>=25)unlockAch('builder');
+  if(stats.placed>=100)unlockAch('masterbuilder');
+  checkSandColumn(tx,tz);
   spawnParticles(new THREE.Vector3(tx+0.5,ty+0.5,tz+0.5),def.color,8,2,0.4,-8,1.5,0.8);
   sfx.place();
   if(id===B.LUCKY&&mods.luckyWorld)addChat('🍀 Lucky Block එකක් තිබ්බා. කඩලා බලන්න!');
@@ -1574,16 +2023,75 @@ function rebuildXray(){
   if(xrayGroup.children.length)addChat(`💎 X-Ray: වටිනා blocks ${xrayGroup.children.length} ක් හම්බුණා! බිත්ති හරහා පේනවා`);
 }
 
+/* ---------------- Weather: precipitation (rain / snow) ---------------- */
+const PRECIP_N=360;
+const precipMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.035,0.75,0.035),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:0.55}),PRECIP_N);
+precipMesh.visible=false;precipMesh.frustumCulled=false;scene.add(precipMesh);
+const precipData=[];
+{const r=mulberry32(777);for(let i=0;i<PRECIP_N;i++)precipData.push({x:(r()-0.5)*46,y:r()*22,z:(r()-0.5)*46,sway:r()*6.28})}
+let precipType=null,precipTimer=8,rainAudio=null;
+const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_pp=new THREE.Vector3(),_ps=new THREE.Vector3();
+function setPrecipitation(type){
+  precipType=type;
+  precipMesh.visible=!!type;
+  if(type){
+    precipMesh.material.color.set(type==='snow'?0xffffff:0x9fd4ff);
+    precipMesh.material.opacity=type==='snow'?0.85:0.55;
+    startRainSound();
+  }else stopRainSound();
+}
+function startRainSound(){
+  if(rainAudio||!audioCtx||!settings.sound)return;
+  try{
+    if(!noiseBuf){noiseBuf=audioCtx.createBuffer(1,audioCtx.sampleRate,audioCtx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const src=audioCtx.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+    const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+    const g=audioCtx.createGain();g.gain.value=0.035;
+    src.connect(f);f.connect(g);g.connect(masterGain);src.start();
+    rainAudio={src,g};
+  }catch(e){}
+}
+function stopRainSound(){
+  if(!rainAudio)return;
+  try{rainAudio.src.stop();rainAudio.g.disconnect()}catch(e){}
+  rainAudio=null;
+}
+function updatePrecipitation(dt){
+  if(!mods.weather){if(precipType)setPrecipitation(null);return}
+  precipTimer-=dt;
+  if(precipTimer<=0){
+    precipTimer=35+Math.random()*55;
+    const _tb=topBlock(clamp(Math.floor(player.pos.x),0,WX-1),clamp(Math.floor(player.pos.z),0,WZ-1));const snowy=_tb===B.SNOW||_tb===B.SNOWY_GRASS||player.pos.y>26;
+    if(Math.random()<0.72){
+      setPrecipitation(snowy?'snow':'rain');
+      addChat(precipType==='snow'?'❄️ හිම වැස්ස පටන් ගත්තා!':'🌧 වැස්ස පටන් ගත්තා!');
+    }else setPrecipitation(null);
+  }
+  if(!precipType)return;
+  const isSnow=precipType==='snow';
+  const fall=isSnow?2.3:19;
+  for(let i=0;i<PRECIP_N;i++){
+    const d=precipData[i];
+    d.y-=fall*dt;if(d.y<0)d.y+=22;
+    _pp.set(player.pos.x+d.x+(isSnow?Math.sin(gameTime*1.3+d.sway)*1.4:0),player.pos.y+d.y,player.pos.z+d.z);
+    _ps.set(isSnow?1.8:1,isSnow?0.55:1.15,isSnow?1.8:1);
+    _pm.compose(_pp,_pq,_ps);
+    precipMesh.setMatrixAt(i,_pm);
+  }
+  precipMesh.instanceMatrix.needsUpdate=true;
+}
+
 /* ---------------- Day / night cycle ---------------- */
 const SKY_DAY=new THREE.Color(0x79a6ff),SKY_NIGHT=new THREE.Color(0x05081a),SKY_SUNSET=new THREE.Color(0xff9a4d);
 const tmpSky=new THREE.Color();
+function isNightTime(){return Math.sin((dayTime-0.25)*Math.PI*2)<0.02}
 function updateSky(dt){
   const speed=(mods.fastTime?5:1)*settings.timeSpeed;
   dayTime=(dayTime+dt*speed/260)%1;
   const angle=dayTime*Math.PI*2-Math.PI/2; // dayTime .25 = sunrise-ish top? sin peak at .5? tune below
   const sunAlt=Math.sin((dayTime-0.25)*Math.PI*2); // 6am->0 rising, noon->1, 6pm->0, midnight->-1
   const dayF=clamp((sunAlt+0.12)/0.45,0,1);
-  const sunsetF=clamp(1-Math.abs(sunAlt)*3.2,0,1)*clamp(Math.cos((dayTime-0.25)*Math.PI*2)*2+0.4,0,1);
+  const sunsetF=clamp(1-Math.abs(sunAlt)*3.0,0,1);
   tmpSky.copy(SKY_NIGHT).lerp(SKY_DAY,dayF);
   if(sunAlt>-0.15&&sunAlt<0.35)tmpSky.lerp(SKY_SUNSET,sunsetF*0.7);
   scene.background.copy(tmpSky);
@@ -1619,7 +2127,7 @@ function updateMinimap(force){
   const cTmp=new THREE.Color();
   for(let z=0;z<WZ;z++)for(let x=0;x<WX;x++){
     const h=topSolidY(x,z);const id=h>=0?getBlock(x,h,z):B.WATER;
-    const col=getBlock(x,h+1,z)===B.WATER||id===B.WATER?'#3f6fe0':(DEFS(id)?DEFS(id).color:'#888');
+    const col=getBlock(x,h+1,z)===B.WATER||id===B.WATER?'#3f6fe0':(id===B.LAVA?'#ff6a00':(DEFS(id)?DEFS(id).color:'#888'));
     cTmp.set(col);
     const shade=clamp(0.65+h/WY*0.55,0.4,1.25);
     const i=(z*WX+x)*4;
@@ -1685,7 +2193,8 @@ function biomeName(){
   const h=topSolidY(clamp(x,0,WX-1),clamp(z,0,WZ-1));
   const tb=getBlock(x,h,z);
   if(getBlock(x,Math.floor(player.pos.y),z)===B.WATER||tb===B.WATER&&h<WATER_LEVEL)return h<WATER_LEVEL?'🌊 Lake / Ocean':'🌊 Water';
-  if(tb===B.SNOW||h>=25)return'🏔 Snowy Peak';
+  if(tb===B.SNOW||h>=27)return'🏔 Snowy Peak';
+  if(tb===B.SNOWY_GRASS)return'❄️ Snowy Hills';
   if(h>=20)return'⛰ Mountains';
   if(tb===B.SAND)return'🏖 Beach';
   return'🌳 Plains / Forest';
@@ -1716,15 +2225,14 @@ Time: ${phase} (${clockPct}%)
 Seed: ${seedStr}
 Target: ${t}
 Health: ${player.health}/20  •  Mobs: ${mobs.length}
-Mods: fly=${mods.fly?1:0} jetpack=${mods.jetpack?1:0} xray=${mods.xray?1:0}`;
+Mods: fly=${mods.fly?1:0} jet=${mods.jetpack?1:0} xray=${mods.xray?1:0} weather=${mods.weather?1:0}`;
 }
 function sunAltLabel(){
-  if(dayTime>0.22&&dayTime<0.3)return'🌅 Sunrise';
-  if(dayTime>=0.3&&dayTime<0.45)return'☀️ Midday';
-  if(dayTime>=0.45&&dayTime<0.53)return'🌇 Sunset';
-  if(dayTime>=0.53&&dayTime<0.7)return'🌙 Night';
-  if(dayTime>=0.7&&dayTime<0.97)return'✨ Midnight';
-  return'🌅 Sunrise';
+  if(dayTime>0.22&&dayTime<0.29)return'🌅 Sunrise';
+  if(dayTime>=0.29&&dayTime<0.68)return'☀️ Daytime';
+  if(dayTime>=0.68&&dayTime<0.78)return'🌇 Sunset';
+  if(dayTime>=0.78&&dayTime<0.97)return'🌙 Night';
+  return'✨ Midnight';
 }
 
 /* ---------------- Save / load ---------------- */
@@ -1744,7 +2252,7 @@ function saveWorld(silent){
   if(!worldBuilt)return false;
   try{
     const data={v:1,seedStr,blocks:bytesToB64(blocks),pos:[player.pos.x,player.pos.y,player.pos.z],yaw:player.yaw,pitch:player.pitch,
-      spawn:[player.spawn.x,player.spawn.y,player.spawn.z],hotbar,selectedSlot,health:player.health,dayTime,mods,stats};
+      spawn:[player.spawn.x,player.spawn.y,player.spawn.z],hotbar,selectedSlot,health:player.health,dayTime,mods,stats,achievements:[...achievements],settings:{difficulty:settings.difficulty,autoSave:settings.autoSave}};
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
     if(!silent){addChat('💾 World එක save වුණා!');sfx.ding()}
     refreshContinueBtn();
@@ -1779,9 +2287,13 @@ async function loadWorldFromSave(onProgress){
   dayTime=d.dayTime??0.32;
   if(d.mods)Object.keys(mods).forEach(k=>{if(k in d.mods)mods[k]=!!d.mods[k]});
   if(d.stats)Object.assign(stats,d.stats);
+  achievements.clear();(d.achievements||[]).forEach(a=>achievements.add(a));
+  if(d.settings){settings.difficulty=d.settings.difficulty||'normal';settings.autoSave=d.settings.autoSave!==false}
+  structureData={house:null,tower:null,temple:null};
+  buildSigns();
   placeInitialMobs();
   if(mods.xray)rebuildXray();
-  syncModUI();updateHearts();renderHotbar();
+  syncModUI();updateHearts();renderHotbar();renderAch();initSettingsUI();
   updateMinimap(true);
   onProgress&&onProgress(100,'හරි! ලෝකය ready! 🎉');
   return true;
@@ -1799,6 +2311,7 @@ const MOD_DEFS=[
   {key:'rainbow',icon:'🌈',name:'Rainbow Trail',desc:'ඇවිදිනකොට ඔයාගේ පස්සෙන් rainbow පාට trails එනවා.'},
   {key:'bounce',icon:'🤸',name:'Bounce Shoes',desc:'උස තැනකින් වැටුණත් damage නෑ — trampoline වගේ bounce වෙනවා!'},
   {key:'luckyWorld',icon:'🍀',name:'Lucky World',desc:'ලෝකය පුරාම Lucky Blocks විසිරෙනවා. කඩලා surprises ගොඩක් ගන්න!'},
+  {key:'weather',icon:'🌧',name:'Weather Mod',desc:'වැස්ස සහ හිම වැස්ස auto වෙනවා! හිම කන්ද උඩ snow, පහල rain. Sound එකත් එනවා.'},
   {key:'fastTime',icon:'⏰',name:'Fast Time',desc:'දවස / රෑ cycle එක 5x වේගයෙන් ගෙවෙනවා.'},
 ];
 function renderModLists(){
@@ -1846,8 +2359,22 @@ function setMod(key,value){
   if(key==='bounce')addChat(value?'🤸 Bounce Shoes ON!':'🤸 Bounce Shoes OFF');
   if(key==='megaJump')addChat(value?'🦘 Mega Jump ON!':'🦘 Mega Jump OFF');
   if(key==='superPunch')addChat(value?'✊ Super Punch ON! Reach 9 blocks!':'✊ Super Punch OFF');
+  if(key==='weather'){
+    if(value){precipTimer=0.2;addChat('🌧 Weather Mod ON — වැස්ස/හිම එන්න පුළුවන්!')}
+    else{setPrecipitation(null);addChat('☀️ Weather Mod OFF — අහස පැහැදිලී!')}
+  }
   if(key==='fastTime')addChat(value?'⏰ Fast Time ON (5x)':'⏰ Fast Time OFF');
   syncModUI();sfx.click();
+}
+function takeScreenshot(){
+  renderer.render(scene,camera);
+  try{
+    const a=document.createElement('a');
+    a.download='rscraft-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+    a.href=renderer.domElement.toDataURL('image/png');
+    document.body.appendChild(a);a.click();a.remove();
+    addChat('📸 Screenshot එක save වුණා! (Downloads folder බලන්න)');
+  }catch(e){addChat('⚠️ Screenshot ගන්න බැහැ')}
 }
 function modAction(action){
   ensureAudio();sfx.ding();
@@ -1876,6 +2403,13 @@ function modAction(action){
     for(let i=0;i<7;i++)spawnMobNear(player.pos.x+(Math.random()-0.5)*14,player.pos.z+(Math.random()-0.5)*14);
     spawnParticles(player.pos.clone().add(new THREE.Vector3(0,2,0)),'#ffb3d9',36,4,1,-3,4,1.3);
   }
+  else if(action==='weatherNow'){
+    if(!mods.weather)setMod('weather',true);
+    const _tb=topBlock(clamp(Math.floor(player.pos.x),0,WX-1),clamp(Math.floor(player.pos.z),0,WZ-1));const snowy=_tb===B.SNOW||_tb===B.SNOWY_GRASS||player.pos.y>26;
+    setPrecipitation(snowy?'snow':'rain');precipTimer=40+Math.random()*40;
+    addChat(snowy?'❄️ හිම වැස්ස පටන් ගත්තා!':'🌧 වැස්ස පටන් ගත්තා!');
+  }
+  else if(action==='photo'){takeScreenshot()}
   else if(action==='clearFx'){
     for(let i=entities.length-1;i>=0;i--){removeEntity(entities[i]);entities.splice(i,1)}
     clearParticles();
@@ -1895,6 +2429,12 @@ const RECIPES=[
   {out:B.BOOKSHELF,from:'6x Planks + 3x Books'},
   {out:B.OBSIDIAN,from:'Water + Lava = Obsidian!'},
   {out:B.TNT,from:'Gunpowder + Sand (පරිස්සමෙන්!)'},
+  {out:B.STONE_BRICKS,from:'4x Stone එකතු කරලා'},
+  {out:B.ICE,from:'Water bucket එක කැටි කරලා'},
+  {out:B.BED,from:'3x Wool + 3x Planks'},
+  {out:B.TORCH,from:'Stick + Coal'},
+  {out:B.CAKE,from:'Flour + Sugar + Egg 🎂'},
+  {out:B.CHEST,from:'8x Planks'},
   {out:B.DIAMOND_BLOCK,from:'9x Diamond — Lucky Block එකෙන් හොයාගන්න!'},
 ];
 function renderInventoryGrid(){
@@ -1937,6 +2477,21 @@ function renderInvHotbar(){
     hb.appendChild(slot);
   });
 }
+function unlockAch(id){
+  if(achievements.has(id))return;
+  achievements.add(id);
+  const d=ACH_DEFS[id];
+  if(d){addChat(`🏆 Achievement! ${d.icon} ${d.name} — ${d.desc}`);sfx.ding()}
+  renderAch();renderStats();
+}
+function renderAch(){
+  const panel=$('achPanel');if(!panel)return;
+  $('achCount').textContent=achievements.size;
+  panel.innerHTML=Object.entries(ACH_DEFS).map(([id,d])=>{
+    const got=achievements.has(id);
+    return `<div class="achItem${got?'':' locked'}"><span class="achIcon">${got?d.icon:'🔒'}</span><span><b>${d.name}</b>${d.desc}</span></div>`;
+  }).join('');
+}
 function renderStats(){
   const el=$('statsPanel');if(!el)return;
   el.innerHTML=`
@@ -1946,6 +2501,8 @@ function renderStats(){
     <span>🔨 Craft කළා:</span><b>${stats.crafted}</b>
     <span>🍀 Lucky කැඩපු:</span><b>${stats.lucky}</b>
     <span>💥 Explosions:</span><b>${stats.explosions}</b>
+    <span>🏆 Achievements:</span><b>${achievements.size}/13</b>
+    <span>📦 Chests opened:</span><b>${stats.chests||0}</b>
     <span>🌍 Seed:</span><b>${seedStr}</b>`;
 }
 
@@ -1964,14 +2521,25 @@ function refreshContinueBtn(){
 }
 function lockPointer(){
   if(isTouch||gameState!=='playing')return;
+  const el=renderer.domElement;
   try{
-    const el=renderer.domElement;
     const p=el.requestPointerLock&&el.requestPointerLock({unadjustedMovement:true});
-    if(p&&p.catch)p.catch(()=>{try{el.requestPointerLock()}catch(e){onLockFail()}});
-  }catch(e){onLockFail()}
+    if(p&&p.catch)p.catch(()=>{
+      try{
+        const p2=el.requestPointerLock();
+        if(p2&&p2.catch)p2.catch(onLockFail);
+      }catch(e2){onLockFail()}
+    });
+  }catch(e){
+    try{el.requestPointerLock()}catch(_){onLockFail()}
+  }
 }
 function onLockFail(){
-  dragMode=true;
+  const now=performance.now();
+  if(now-lastLockFailAt<400)return;
+  lastLockFailAt=now;
+  lockFailCount++;
+  if(lockFailCount>=3)dragMode=true;
   if(gameState==='playing')$('clickToPlay').classList.remove('hidden');
 }
 function unlockPointer(){
@@ -1980,7 +2548,7 @@ function unlockPointer(){
 document.addEventListener('pointerlockchange',()=>{
   const locked=document.pointerLockElement===renderer.domElement;
   if(locked){
-    dragMode=false;
+    dragMode=false;lockFailCount=0;
     $('clickToPlay').classList.add('hidden');
     if(gameState==='paused'||gameState==='inventory'){gameState='playing';showScreen(null);setHudVisible(true)}
   }else{
@@ -2021,6 +2589,7 @@ function closeInventory(){
   resumeGame();
 }
 function quitToMenu(){
+  stopRainSound();precipType=null;precipMesh.visible=false;
   saveWorld(true);
   gameState='title';
   unlockPointer();
@@ -2053,7 +2622,7 @@ async function startGame(mode){
       for(let i=entities.length-1;i>=0;i--){removeEntity(entities[i]);entities.splice(i,1)}
       clearParticles();respawnQueue.length=0;
       dayTime=0.32;gameTime=0;player.health=20;player.vel.set(0,0,0);
-      Object.assign(stats,{mined:0,placed:0,kills:0,crafted:0,explosions:0,lucky:0});
+      Object.assign(stats,{mined:0,placed:0,kills:0,crafted:0,explosions:0,lucky:0,chests:0,sleeps:0});achievements.clear();
       hotbar=[B.GRASS,B.DIRT,B.STONE,B.PLANKS,B.LOG,B.GLASS,B.BRICK,B.TNT,B.LUCKY];
       selectedSlot=0;
       await generateWorld(chosenSeed,prog);
@@ -2065,7 +2634,7 @@ async function startGame(mode){
     gameState='title';showScreen('titleScreen');return;
   }
   worldBuilt=true;
-  syncModUI();updateHearts();renderHotbar();renderStats();
+  syncModUI();updateHearts();renderHotbar();renderStats();renderAch();
   $('pauseWorldInfo').textContent=`🌍 Seed: ${seedStr}`;
   gameState='playing';
   showScreen(null);setHudVisible(true);
@@ -2074,6 +2643,7 @@ async function startGame(mode){
   setTimeout(()=>addChat('👋 ආයුබොවන්! Welcome to RsCraft Modded World (seed: '+seedStr+')'),250);
   setTimeout(()=>addChat('🟩 ගස් කපන්න (Left click hold), 🏠 ගෙයක් හදන්න (Right click), 🍀 Lucky Block එකක් බලන්න!'),1100);
   setTimeout(()=>addChat('🧪 M ඔබලා Mods menu එක බලන්න — Fly, X-Ray, Jetpack...'),2400);
+  setTimeout(()=>addChat('🏠 ලෝකය පුරා ගෙවල්, tower, temple හොයාගන්න — chest වල loot තියෙනවා! රෑට zombies පරිස්සම්!'),3700);
   if(mods.xray)rebuildXray();
   if(!isTouch)lockPointer();
   saveWorld(true);
@@ -2085,13 +2655,22 @@ let actionTimer=0;
 let dragLook={active:false,moved:false,lastX:0,lastY:0,startX:0,startY:0};
 const canvas=renderer.domElement;
 
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');
+  if(b)b.blur();
+});
 document.addEventListener('keydown',e=>{
   if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)&&e.target.id!=='seedInput')return;
   if(e.target&&e.target.id==='seedInput'&&(e.code==='Enter')){$('btnPlay').click();return}
+  if(e.code==='Escape'){
+    if(gameState==='inventory'){closeInventory();return}
+    if(gameState==='paused'&&!$('howScreen').classList.contains('hidden')){$('howScreen').classList.add('hidden');return}
+  }
   if(gameState==='playing'||gameState==='paused'||gameState==='inventory'){
     if(e.code==='KeyE'){e.preventDefault();gameState==='playing'?openInventory():closeInventory()}
     else if(e.code==='KeyM'){e.preventDefault();if(gameState==='playing')openPause();else resumeGame()}
     else if(e.code==='KeyF'&&gameState==='playing'){e.preventDefault();setMod('fly',!mods.fly);if(mods.fly)player.vel.y=0}
+    else if(e.code==='KeyP'&&gameState==='playing'){takeScreenshot()}
     else if(e.code==='F3'){e.preventDefault();$('debugPanel').classList.toggle('hidden')}
     else if(e.code.startsWith('Digit')){const n=parseInt(e.code.slice(5));if(n>=1&&n<=9&&gameState==='playing')selectSlot(n-1)}
   }
@@ -2222,14 +2801,20 @@ $('setFog').addEventListener('input',e=>{settings.fog=parseInt(e.target.value);s
 $('setTimeSpeed').addEventListener('input',e=>{settings.timeSpeed=parseFloat(e.target.value);syncSettingsLabels()});
 $('setSound').addEventListener('change',e=>{settings.sound=e.target.checked;ensureAudio();if(masterGain)masterGain.gain.value=settings.sound?0.5:0});
 $('setShadows').addEventListener('change',e=>{settings.shadows=e.target.checked;sun.castShadow=settings.shadows});
+$('setDifficulty').addEventListener('change',e=>{
+  settings.difficulty=e.target.value;
+  const names={peaceful:'🕊 Peaceful — hostiles නැහැ',easy:'🙂 Easy',normal:'⚔️ Normal',hard:'💀 Hard — පරිස්සමෙන්!'};
+  addChat('Difficulty: '+(names[settings.difficulty]||settings.difficulty));sfx.click();
+});
+$('setAutoSave').addEventListener('change',e=>{settings.autoSave=e.target.checked;if(e.target.checked)autoSaveTimer=20});
 function initSettingsUI(){
   $('setSens').value=settings.sens;$('setFov').value=settings.fov;$('setFog').value=settings.fog;$('setTimeSpeed').value=settings.timeSpeed;
-  $('setSound').checked=settings.sound;$('setShadows').checked=settings.shadows;syncSettingsLabels();
+  $('setSound').checked=settings.sound;$('setShadows').checked=settings.shadows;$('setDifficulty').value=settings.difficulty;$('setAutoSave').checked=settings.autoSave;syncSettingsLabels();
 }
 
 /* ---------------- Main loop ---------------- */
 const clock=new THREE.Clock();
-let minimapTimer=0,titleOrbit=0;
+let minimapTimer=0,titleOrbit=0,autoSaveTimer=45,achCheckTimer=2;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
@@ -2251,6 +2836,17 @@ function animate(){
     updateEntities(dt);
     updateParticles(dt);
     updateSky(dt);
+    updatePrecipitation(dt);
+    if(settings.autoSave){
+      autoSaveTimer-=dt;
+      if(autoSaveTimer<=0){autoSaveTimer=45;if(saveWorld(true))addChat('💾 Auto-saved!')}
+    }
+    achCheckTimer-=dt;
+    if(achCheckTimer<=0){
+      achCheckTimer=2;
+      const ax=clamp(Math.floor(player.pos.x),0,WX-1),az=clamp(Math.floor(player.pos.z),0,WZ-1);
+      if((topBlock(ax,az)===B.SNOW||player.pos.y>=27)&&player.pos.y>=25)unlockAch('peak');
+    }
     updateDebug(dt);
     minimapTimer-=dt;
     if(minimapTimer<=0){updateMinimap();minimapTimer=0.6}
@@ -2283,6 +2879,7 @@ addEventListener('beforeunload',()=>{if(worldBuilt&&gameState==='playing')saveWo
 renderModLists();
 renderHotbar();
 renderInventoryGrid();
+renderAch();
 initSettingsUI();
 syncModUI();
 refreshContinueBtn();
