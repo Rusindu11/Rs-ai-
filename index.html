@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GRAND CITY VI — Leonida Mod | RS City</title>
+<meta name="description" content="A fan-made, browser-playable GTA VI inspired open-world mod. Drive, explore Leonida, outrun the LSPD and complete missions.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚗</text></svg>">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="canvas-wrap"></div>
+
+  <!-- ===== START SCREEN ===== -->
+  <div id="start-screen">
+    <div class="sunset-glow"></div>
+    <div class="start-inner">
+      <div class="start-eyebrow">★ FAN-MADE MOD • LEONIDA EDITION ★</div>
+      <h1 class="game-title"><span class="t1">GRAND</span><span class="t2">CITY</span><span class="t6">VI</span></h1>
+      <div class="game-sub">— Welcome to Leonida — Vila do Sol awaits, partner.</div>
+      <p class="start-desc">Open-world driving &amp; chaos in your browser. Cruise Ocean Beach at sunset, steal rides, dodge the LSPD, run deliveries and street races — then flip the <b>MOD MENU</b> and break the game your way.</p>
+      <button id="play-btn">▶ &nbsp;PLAY NOW</button>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd><span>Move / Drive</span></div>
+        <div><kbd>SHIFT</kbd><span>Sprint / Boost</span></div>
+        <div><kbd>F</kbd><span>Enter / Exit car</span></div>
+        <div><kbd>SPACE</kbd><span>Jump · Handbrake</span></div>
+        <div><kbd>MOUSE</kbd><span>Camera · Click = pistol</span></div>
+        <div><kbd>H</kbd><span>Horn</span></div>
+        <div><kbd>M</kbd><span>MOD MENU</span></div>
+        <div><kbd>R</kbd><span>Radio station</span></div>
+      </div>
+      <div class="start-note">Works on phone too — virtual joystick appears on touch devices. &nbsp;•&nbsp; Fan-made tribute for fun. Not affiliated with Rockstar Games.</div>
+    </div>
+    <div class="start-skyline"></div>
+  </div>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div id="top-left">
+      <div id="logo-mini">GRAND CITY <b>VI</b></div>
+      <div id="mission-box">
+        <div id="mission-title">Getting Started</div>
+        <div id="mission-text">Head to the pink marker.</div>
+        <div id="mission-dist">— m</div>
+      </div>
+    </div>
+
+    <div id="top-right">
+      <div id="clock-money">
+        <span id="game-clock">17:40</span>
+        <span id="money">$2,500</span>
+      </div>
+      <div id="wanted-stars"><span class="star off">★</span><span class="star off">★</span><span class="star off">★</span><span class="star off">★</span><span class="star off">★</span></div>
+      <div id="bust-wrap" class="hidden"><div id="bust-bar"></div><span id="bust-label">BUSTED…</span></div>
+    </div>
+
+    <div id="bottom-left">
+      <div id="minimap-box"><canvas id="minimap" width="340" height="340"></canvas><div id="compass">N</div></div>
+      <div id="bars">
+        <div class="bar-row"><span>❤️</span><div class="bar"><div id="health-fill"></div></div></div>
+        <div class="bar-row"><span>🛡️</span><div class="bar armor"><div id="armor-fill"></div></div></div>
+      </div>
+    </div>
+
+    <div id="bottom-right">
+      <div id="speedo" class="hidden"><div id="speed-num">0</div><div id="speed-unit">KM/H</div></div>
+      <div id="weapon-box"><span id="weapon-icon">🔫</span><div><div id="weapon-name">P9 Pistol</div><div id="ammo">∞ / ∞</div></div></div>
+      <div id="radio-box">📻 <span id="radio-name">Leonida FM</span></div>
+    </div>
+
+    <div id="crosshair" class="hidden">＋</div>
+    <div id="interact-prompt" class="hidden"></div>
+    <div id="subtitle" class="hidden"></div>
+    <div id="toasts"></div>
+    <div id="center-banner" class="hidden"></div>
+
+    <button id="mod-open-btn" title="Mod Menu (M)">🛠 MOD</button>
+    <button id="pause-btn" title="Pause (Esc)">❚❚</button>
+  </div>
+
+  <!-- ===== MOD MENU ===== -->
+  <aside id="mod-menu">
+    <div class="mod-head"><h2>🛠 MOD MENU</h2><button id="mod-close">✕</button></div>
+    <div class="mod-sub">RS-AI CHEAT PANEL • v6.0 MOD</div>
+    <div class="mod-group">💰 PLAYER</div>
+    <div class="mod-grid">
+      <button id="mod-money">+$10,000 💵</button>
+      <button id="mod-heal">Full Health ❤️</button>
+      <button id="mod-clear">Clear Wanted ⭐</button>
+      <button id="mod-god" class="toggle">God Mode</button>
+    </div>
+    <div class="mod-group">🚗 VEHICLES</div>
+    <div class="mod-grid">
+      <button id="mod-spawn-car">Spawn Comet RS 🏎️</button>
+      <button id="mod-repair">Repair Car 🔧</button>
+      <button id="mod-neon" class="toggle">Neon Underglow</button>
+      <button id="mod-bighead" class="toggle">Big Head Mode</button>
+    </div>
+    <div class="mod-group">🌴 LEONIDA WEATHER &amp; TIME</div>
+    <div class="mod-grid">
+      <button data-time="6.5">🌅 Sunrise</button>
+      <button data-time="12">☀️ Midday</button>
+      <button data-time="17.7">🌇 GTA Sunset</button>
+      <button data-time="21.5">🌙 Vice Night</button>
+      <button id="mod-rain" class="toggle">🌧️ Rain</button>
+      <button id="mod-fasttime" class="toggle">⏩ Fast Time</button>
+    </div>
+    <div class="mod-group">🚦 WORLD</div>
+    <label class="mod-slider">Traffic density <span id="traffic-val">Normal</span>
+      <input type="range" id="traffic-slider" min="0" max="100" value="55">
+    </label>
+    <label class="mod-slider">Game speed <span id="speed-val">1.0×</span>
+      <input type="range" id="gamespeed-slider" min="30" max="200" value="100">
+    </label>
+    <div class="mod-grid">
+      <button id="mod-tele-beach">Teleport: Beach 🏖️</button>
+      <button id="mod-tele-downtown">Teleport: Downtown 🏙️</button>
+    </div>
+    <div class="mod-foot">Fan-made mod menu. No real money, no downloads — just vibes. 🌴</div>
+  </aside>
+
+  <!-- ===== PAUSE ===== -->
+  <div id="pause-screen" class="hidden">
+    <div class="pause-card">
+      <h2>⏸ PAUSED</h2>
+      <p>Grand City VI — Leonida Mod</p>
+      <button id="resume-btn">▶ Resume</button>
+      <button id="restart-btn">↺ Restart Day</button>
+      <div class="pause-controls">
+        <span><kbd>WASD</kbd> move</span><span><kbd>F</kbd> car</span><span><kbd>Shift</kbd> sprint</span>
+        <span><kbd>Space</kbd> jump / brake</span><span><kbd>H</kbd> horn</span><span><kbd>R</kbd> radio</span><span><kbd>M</kbd> mods</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WASTED / BUSTED ===== -->
+  <div id="end-screen" class="hidden">
+    <div id="end-title">WASTED</div>
+    <div id="end-sub">You lost $200 in medical bills.</div>
+    <button id="respawn-btn">↺ Respawn in Vila do Sol</button>
+  </div>
+
+  <!-- ===== MOBILE CONTROLS ===== -->
+  <div id="mobile-controls" class="hidden">
+    <div id="joystick"><div id="joystick-knob"></div></div>
+    <div id="mobile-buttons">
+      <button id="btn-enter" class="m-btn big">🚗</button>
+      <button id="btn-jump" class="m-btn">⬆</button>
+      <button id="btn-horn" class="m-btn">📯</button>
+    </div>
+  </div>
+
+  <div id="loading" class="hidden">Loading Leonida… 🌴</div>
+  <div id="err-box" class="hidden"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+<script>
+setTimeout(() => {
+  if (!window.__gameReady) {
+    const b = document.getElementById('err-box');
+    b.classList.remove('hidden');
+    b.textContent = '⚠️ Game failed to load. Please refresh the page — if it persists, try opening it via the live preview again.';
+  }
+}, 9000);
+</script>
+</body>
+</html>
