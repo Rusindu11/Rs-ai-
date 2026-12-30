@@ -1,0 +1,19 @@
+{
+  "name": "ceylon-city-v2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CEYLON CITY V2 - Sri Lankan open-world 3D game prototype (web build for PC and Android browsers)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173 --strictPort",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

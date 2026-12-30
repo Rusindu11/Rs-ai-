@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0b1030" />
+    <title>CEYLON CITY V2 — Experience Sri Lanka Without Limits</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <!-- Loading screen -->
+    <section id="loading" class="overlay">
+      <div class="logo">CEYLON CITY <span>V2</span></div>
+      <p class="tag" data-i18n="tagline"></p>
+      <div class="bar"><div id="loading-bar"></div></div>
+      <p id="loading-text" class="muted" data-i18n="loading"></p>
+    </section>
+
+    <!-- Main menu -->
+    <section id="menu" class="overlay hidden">
+      <div class="logo">CEYLON CITY <span>V2</span></div>
+      <p class="tag" data-i18n="tagline"></p>
+      <div class="menu-buttons">
+        <button data-menu="new" data-i18n="newGame"></button>
+        <button data-menu="continue" id="btn-continue" data-i18n="continue"></button>
+        <button data-menu="settings" data-i18n="settings"></button>
+      </div>
+      <p class="muted small">Ceylon City V2 — prototype build 0.1.0</p>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings" class="overlay modal hidden">
+      <div class="panel">
+        <h2 data-i18n="settings"></h2>
+        <label><span data-i18n="language"></span>
+          <select id="set-language"><option value="en">English</option><option value="si">සිංහල</option></select>
+        </label>
+        <label><span data-i18n="quality"></span>
+          <select id="set-quality">
+            <option value="low" data-i18n="low"></option>
+            <option value="medium" data-i18n="medium"></option>
+            <option value="high" data-i18n="high"></option>
+          </select>
+        </label>
+        <label><span data-i18n="sound"></span><input id="set-volume" type="range" min="0" max="1" step="0.05" /></label>
+        <label><span data-i18n="sensitivity"></span><input id="set-sens" type="range" min="0.3" max="2" step="0.1" /></label>
+        <label class="row"><span data-i18n="fullscreen"></span><input id="set-fullscreen" type="checkbox" /></label>
+        <p class="muted small" data-i18n="controls"></p>
+        <p class="muted small">PC: WASD/arrows move · Shift run · Space jump / handbrake · E interact · H horn · C camera · M map · Esc pause · drag mouse to look</p>
+        <p class="muted small">Android: left stick move · buttons on right · drag right side to look</p>
+        <div class="row"><button data-menu="back" data-i18n="back"></button></div>
+      </div>
+    </section>
+
+    <!-- Pause -->
+    <section id="pause" class="overlay modal hidden">
+      <div class="panel">
+        <h2 data-i18n="pause"></h2>
+        <div class="menu-buttons">
+          <button data-pause="resume" data-i18n="resume"></button>
+          <button data-pause="save" data-i18n="saveGame"></button>
+          <button data-pause="settings" data-i18n="settings"></button>
+          <button data-pause="menu" data-i18n="mainMenu"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shop (clothing) and garage (vehicles, paint, repair) -->
+    <section id="shop" class="overlay modal hidden">
+      <div class="panel">
+        <h2 id="shop-title"></h2>
+        <p id="shop-money" class="gold"></p>
+        <div id="shop-list" class="list"></div>
+        <div class="row"><button id="shop-close" data-i18n="close"></button></div>
+      </div>
+    </section>
+
+    <!-- World map -->
+    <section id="mapview" class="overlay modal hidden">
+      <div class="panel">
+        <h2 data-i18n="map"></h2>
+        <canvas id="fullmap" width="640" height="640"></canvas>
+        <div class="row"><button id="map-close" data-i18n="close"></button></div>
+      </div>
+    </section>
+
+    <!-- Story / intro card -->
+    <section id="card" class="overlay modal hidden">
+      <div class="panel card">
+        <h2 id="card-title"></h2>
+        <p id="card-text"></p>
+        <div class="row"><button id="card-continue" data-i18n="continueText"></button></div>
+      </div>
+    </section>
+
+    <!-- Hidden toast and dialogue box -->
+    <div id="dialog" class="hidden">
+      <div id="dialog-speaker" class="speaker"></div>
+      <div id="dialog-text"></div>
+    </div>
+    <div id="toast" class="hidden"></div>
+
+    <!-- In-game HUD -->
+    <section id="hud" class="hidden">
+      <div class="top-left">
+        <canvas id="minimap" width="200" height="200"></canvas>
+        <div id="weather" class="chip small"></div>
+      </div>
+      <div class="top-center">
+        <div id="wanted" class="chip hidden"></div>
+      </div>
+      <div class="top-right">
+        <div class="chip gold" id="money"></div>
+        <div class="chip" id="level"></div>
+        <button id="btn-settings" class="icon" data-pause="pause" aria-label="Menu">≡</button>
+        <button id="btn-map" class="icon" data-act="map" aria-label="Map">MAP</button>
+      </div>
+      <div id="mission" class="mission">
+        <div class="mission-title" id="mission-title"></div>
+        <div id="mission-objective"></div>
+        <div id="mission-dist" class="small"></div>
+      </div>
+      <div class="status">
+        <div class="bar-row"><span id="lbl-hp"></span><div class="bar"><div id="bar-hp" class="fill hp"></div></div></div>
+        <div class="bar-row"><span id="lbl-stamina"></span><div class="bar"><div id="bar-stamina" class="fill st"></div></div></div>
+        <div class="bar-row hidden" id="row-fuel"><span id="lbl-fuel"></span><div class="bar"><div id="bar-fuel" class="fill fuel"></div></div></div>
+        <div id="speedo" class="hidden"><span id="speed-val">0</span><small>km/h</small></div>
+      </div>
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <div class="actions">
+        <button class="act big" data-act="interact" aria-label="Interact">E</button>
+        <button class="act" data-act="jump" aria-label="Jump">JUMP</button>
+        <button class="act" data-act="run" aria-label="Run">RUN</button>
+        <button class="act" data-act="handbrake" aria-label="Brake">BRK</button>
+        <button class="act" data-act="horn" aria-label="Horn">HRN</button>
+        <button class="act" data-act="camera" aria-label="Camera">CAM</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
