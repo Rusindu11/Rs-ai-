@@ -32,7 +32,33 @@ const G = {
   stats: { packages: 0, robberies: 0, racesWon: 0, stunts: 0, carjacks: 0 },
   achievements: [], ownedProperties: {}, pendingIncome: 0,
   collectedPackages: [], activity: null, robbery: null, swimming: false,
+  // --- v3 additions ---
+  score: 0, bestScore: 0, nitro: 50, garage: [], mapZoom: false, v3Story: true,
+  missionTimer: 0, bizStops: null, rivalIdx: 0, hotStage: 0,
 };
+const CLOUD = { url: '', anonKey: '' }; // set to enable Supabase leaderboard (see supabase/gc6_leaderboard.sql)
+function addScore(n) {
+  G.score += n;
+  if (G.score > G.bestScore) G.bestScore = G.score;
+}
+function localScores() { try { return JSON.parse(localStorage.getItem('gc6_scores_local') || '[]'); } catch (e) { return []; } }
+function pushLocalScore() {
+  try {
+    const arr = localScores();
+    arr.push({ score: G.score, money: G.money, packages: G.stats.packages, date: new Date().toISOString().slice(0, 10) });
+    arr.sort((a, b) => b.score - a.score);
+    localStorage.setItem('gc6_scores_local', JSON.stringify(arr.slice(0, 5)));
+  } catch (e) {}
+}
+function cloudSubmitScore() {
+  pushLocalScore();
+  if (!CLOUD.url || !CLOUD.anonKey) return;
+  fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/gc6_scores', {
+    method: 'POST',
+    headers: { apikey: CLOUD.anonKey, Authorization: 'Bearer ' + CLOUD.anonKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ player_name: 'Leonida Legend', score: G.score, money: G.money, packages: G.stats.packages }),
+  }).catch(() => {});
+}
 const player = { group: null, parts: null, velY: 0, grounded: true, phase: 0, yaw: Math.PI, speedSmooth: 0, activeKey: 'lucia', swimToastAt: 0 };
 const drive = { car: null, prevX: 0, prevZ: 0 };
 const cam = { yaw: Math.PI / 2 + 0.45, pitch: 0.34, dist: 11, fov: 62 };
@@ -40,6 +66,7 @@ const keys = {};
 const joy = { x: 0, y: 0, active: false };
 let missionTarget = { x: 148, z: -34 };
 let stolenCar = null;
+let missionVan = null, rivalCar = null;
 
 /* ---------------- Renderer / Scene ---------------- */
 $('loading').classList.remove('hidden');
@@ -771,6 +798,9 @@ function makePickup(type, x, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(.9, .9, .9), std(0xffffff, .5)); m.position.y = .8; grp.add(m);
     const c1 = new THREE.Mesh(new THREE.BoxGeometry(.62, .2, .94), std(0xff1744, .5)); c1.position.y = .8; grp.add(c1);
     const c2 = new THREE.Mesh(new THREE.BoxGeometry(.2, .62, .94), std(0xff1744, .5)); c2.position.y = .8; grp.add(c2);
+  } else if (type === 'nitro') {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.1, 12), std(0x00b0ff, .35, .3)); m.position.y = .85; grp.add(m);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .3, 10), std(0xffeb3b, .4)); cap.position.y = 1.55; grp.add(cap);
   } else {
     const m = new THREE.Mesh(new THREE.BoxGeometry(.95, 1.1, .55), std(0x1565c0, .6)); m.position.y = .8; grp.add(m);
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(.97, .22, .57), std(0x7CFCFF, .5)); stripe.position.y = .95; grp.add(stripe);
@@ -786,6 +816,7 @@ function makePickup(type, x, z) {
     ['health', -140, -60], ['armor', 150, -120], ['money', -24, 120], ['health', 120, 24],
   ];
   for (const [t, x, z] of spots) makePickup(t, x, z);
+  for (const [x, z] of [[50, 50], [-50, -50], [146, -100], [-146, 100], [100, 146]]) makePickup('nitro', x, z); // v3 nitro canisters
 }
 
 /* ---------------- Audio (synthesized, no files) ---------------- */
@@ -872,6 +903,7 @@ function banner(text, color = '#ffeb3b') {
   bannerTimer = setTimeout(() => el.classList.add('hidden'), 2400);
 }
 function addMoney(n, label) {
+  if (n > 0 && player.activeKey === 'lucia') n = Math.round(n * 1.1); // Lucia perk: +10% cash
   G.money += n; sfxCash();
   if (G.money >= 10000) unlock('rich');
   if (label) toast(`${label}  ${fmt$(n)}`, n >= 0 ? '' : 'warn');
@@ -1024,6 +1056,7 @@ function damageCar(c, amt) {
 }
 function damagePlayer(amt) {
   if (G.god || G.ended) return;
+  if (player.activeKey === 'jason') amt *= .85; // Jason perk: -15% damage
   const absorbed = Math.min(G.armor, amt * .7);
   G.armor -= absorbed; G.health -= (amt - absorbed);
   G.damageCooldown = 4;
@@ -1089,7 +1122,7 @@ function nearestCar(maxD = 4.2) {
   const p = player.group.position;
   let best = null, bd = maxD;
   for (const c of allCars) {
-    if (c === drive.car || c.state === 'inactive' || c.type === 'policeHeli') continue;
+    if (c === drive.car || c.state === 'inactive' || c.state === 'rival' || c.type === 'policeHeli') continue;
     if (Math.abs(c.group.position.y - p.y) > 4.5) continue;
     const d = Math.hypot(c.group.position.x - p.x, c.group.position.z - p.z);
     if (d < bd) { bd = d; best = c; }
@@ -1216,18 +1249,84 @@ function updatePlayer(dt) {
   }
 }
 /* ---------------- Driving update ---------------- */
+/* ---------------- v3 driving feel: skids, tire smoke, nitro flames ---------------- */
+const skidGeo = new THREE.PlaneGeometry(.38, 1.15);
+const skids = [];
+let skidTimer = 0;
+function spawnSkid(c, dt) {
+  skidTimer -= dt;
+  if (skidTimer > 0) return;
+  skidTimer = .03;
+  const pos = c.group.position;
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(skidGeo, new THREE.MeshBasicMaterial({ color: 0x141414, transparent: true, opacity: .62, depthWrite: false }));
+    m.rotation.order = 'YXZ';
+    m.rotation.y = c.yaw;
+    m.rotation.x = -Math.PI / 2;
+    const wx = pos.x + rx * s * (c.spec.wid / 2 - .1) - fx * c.spec.len * .32;
+    const wz = pos.z + rz * s * (c.spec.wid / 2 - .1) - fz * c.spec.len * .32;
+    m.position.set(wx, islandAt(wx, wz) ? .62 : .04, wz);
+    scene.add(m);
+    skids.push({ mesh: m, life: 5 });
+    if (skids.length > 160) { const old = skids.shift(); scene.remove(old.mesh); old.mesh.material.dispose(); }
+  }
+}
+function spawnTireSmoke(c) {
+  const pos = c.group.position;
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+  const s = Math.random() < .5 ? -1 : 1;
+  const sm = new THREE.Mesh(new THREE.SphereGeometry(rand(.35, .6), 7, 5),
+    new THREE.MeshBasicMaterial({ color: 0xdfe5ea, transparent: true, opacity: .5, depthWrite: false }));
+  sm.position.set(pos.x + rx * s * (c.spec.wid / 2) - fx * c.spec.len * .32, .55, pos.z + rz * s * (c.spec.wid / 2) - fz * c.spec.len * .32);
+  sm.scale.y = .7;
+  scene.add(sm);
+  effects.push({ obj: sm, life: .7 });
+}
+function updateSkids(dt) {
+  for (let i = skids.length - 1; i >= 0; i--) {
+    const sk = skids[i];
+    sk.life -= dt;
+    if (sk.life < 1.2) sk.mesh.material.opacity = Math.max(0, sk.life / 1.2) * .62;
+    if (sk.life <= 0) { scene.remove(sk.mesh); sk.mesh.material.dispose(); skids.splice(i, 1); }
+  }
+}
+const nitroFlames = new THREE.Group();
+{
+  const fm = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const s of [-1, 1]) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.22, 1.6, 8), fm);
+    cone.rotation.x = -Math.PI / 2;
+    cone.position.set(s * .45, .45, -2.6);
+    nitroFlames.add(cone);
+  }
+  nitroFlames.visible = false;
+  scene.add(nitroFlames);
+}
+function updateNitroFlames(c, on) {
+  nitroFlames.visible = !!on && c.kind === 'car';
+  if (!nitroFlames.visible) return;
+  const pos = c.group.position;
+  nitroFlames.position.set(pos.x, pos.y, pos.z);
+  nitroFlames.rotation.y = c.yaw;
+  nitroFlames.scale.set(1, 1, .8 + Math.random() * .5);
+}
 function updateDrive(dt) {
   const c = drive.car;
   if (c.kind === 'heli') return updateHeliDrive(dt, c);
   const spec = c.spec;
   const upMul = 1 + (c.upgrade || 0) * .15;
-  const boost = (keys['ShiftLeft'] || keys['ShiftRight']) && c.health > 0;
+  const wantBoost = (keys['ShiftLeft'] || keys['ShiftRight']) && c.health > 0;
+  const boost = wantBoost && (c.kind !== 'car' || G.nitro > 0); // cars burn nitro; boats boost free
   const topSpeed = spec.top * upMul * (boost ? 1.35 : 1) * (c.health <= 0 ? 0 : (c.health < 30 ? .55 : 1));
   let throttle = 0;
   if (keys['KeyW'] || keys['ArrowUp']) throttle = 1;
   if (keys['KeyS'] || keys['ArrowDown']) throttle = keys['Space'] ? 0 : -1;
   if (joy.active && Math.abs(joy.y) > .15) throttle = -joy.y;
   const handbrake = keys['Space'];
+  if (boost && c.kind === 'car' && throttle > 0) G.nitro = Math.max(0, G.nitro - 26 * dt);
   if (throttle > 0) c.speed += spec.accel * upMul * (boost ? 1.5 : 1) * dt;
   else if (throttle < 0) c.speed -= (c.speed > 1 ? 34 : 15) * dt;
   else c.speed -= c.speed * dt * .55;
@@ -1294,7 +1393,26 @@ function updateDrive(dt) {
   cam.fov = lerp(cam.fov, boost ? 72 : 62, dt * 3);
   camera.fov = cam.fov; camera.updateProjectionMatrix();
   $('speedo').classList.remove('hidden');
-  $('speed-num').textContent = Math.round(Math.abs(c.speed) * 3.6);
+  $('speed-num').textContent = Math.round(Math.abs(c.speed) * 3.6) + (c.kind === 'car' ? ` •⚡${Math.floor(G.nitro)}%` : '');
+  // --- v3: nitro flames + drift scoring ---
+  updateNitroFlames(c, boost && throttle > 0);
+  if (c.kind === 'car') {
+    const drifting = handbrake && Math.abs(c.speed) > 9 && steerIn !== 0 && !c.airborne;
+    if (drifting) {
+      c._drift = (c._drift || 0) + Math.abs(c.speed) * dt * 2.2;
+      c._driftShown = c._driftShown || 0;
+      if (c._drift - c._driftShown >= 250) { c._driftShown = c._drift; toast(`🌀 Drift +${Math.floor(c._drift)} pts`); }
+      spawnSkid(c, dt);
+      if (Math.random() < .5) spawnTireSmoke(c);
+    } else if (c._drift && c._drift >= 60) {
+      const pts = Math.floor(c._drift);
+      addMoney(Math.min(400, Math.floor(pts / 3)), `🌀 Drift bonus! +${pts} pts`);
+      addScore(pts);
+      G.nitro = clamp(G.nitro + 15, 0, 100);
+      if (pts >= 600) unlock('drift');
+      c._drift = 0; c._driftShown = 0;
+    } else { c._drift = 0; c._driftShown = 0; }
+  } else { c._drift = 0; }
   // headlight spot
   updateHeadlight(c);
 }
@@ -1352,7 +1470,7 @@ function updateHeliDrive(dt, c) {
   cam.fov = lerp(cam.fov, boost ? 72 : 62, dt * 3);
   camera.fov = cam.fov; camera.updateProjectionMatrix();
   $('speedo').classList.remove('hidden');
-  $('speed-num').textContent = Math.round(Math.abs(c.speed) * 3.6);
+  $('speed-num').textContent = Math.round(Math.abs(c.speed) * 3.6) + (c.kind === 'car' ? ` •⚡${Math.floor(G.nitro)}%` : '');
   headSpot.intensity = 0;
   if (c.health <= 0 && G.fireTimer !== null) {
     G.fireTimer -= dt;
@@ -1449,7 +1567,10 @@ function updateTraffic(dt) {
 function updatePeds(dt) {
   const pp = playerPos();
   const playerCarSpeed = drive.car ? Math.abs(drive.car.speed) : 0;
+  const nightNow = G.hour >= 21.5 || G.hour < 5; // v3: Leonida sleeps at night
   for (const ped of peds) {
+    if (ped.sleepy === undefined) ped.sleepy = Math.random() < .6;
+    if (nightNow && ped.sleepy && ped.flee <= 0 && ped.fallen <= 0) continue;
     const grp = ped.group, pos = grp.position;
     if (ped.fallen > 0) {
       ped.fallen -= dt;
@@ -1635,6 +1756,7 @@ function updatePickups(dt) {
       pk.active = false; pk.grp.visible = false; pk.timer = 18;
       if (pk.type === 'money') addMoney(randi(50, 180), '💰 Found cash');
       else if (pk.type === 'health') { G.health = clamp(G.health + 45, 0, 100); toast('❤️ Health restored'); beep(660, .15, 'sine', .12); }
+      else if (pk.type === 'nitro') { G.nitro = clamp(G.nitro + 60, 0, 100); toast('⚡ Nitro filled! (Shift = boost)'); beep(1040, .15, 'square', .1); }
       else { G.armor = clamp(G.armor + 50, 0, 100); toast('🛡️ Armor up!'); beep(520, .15, 'triangle', .12); }
     }
   }
@@ -1658,6 +1780,7 @@ const ACH_DEFS = {
   robbery: ['🏪 Stick-Up Artist', 'Finished a store robbery'],
   heli: ['🚁 Sky King', 'Took flight in a Maverick'],
   swim: ['🏊 Ocean Explorer', 'Went swimming in Leonida Sound'],
+  drift: ['🌀 Drift King', 'Banked a 600+ point drift'],
 };
 const phoneMessages = [
   { from: 'Malik 🤙', text: 'Yo partner — work keeps coming. Check the pink markers. And stay outta trouble… or don\'t.' },
@@ -1922,6 +2045,41 @@ function customsShopDef() {
         owned: lvl >= 3, disabled: lvl >= 3,
         action() { c.upgrade = lvl + 1; toast(`🏎️ Engine Lv.${c.upgrade} installed!`); },
       });
+      // --- v3 garage storage ---
+      if (c.kind === 'car') {
+        items.push({
+          name: '🏠 Store in Garage', desc: `Park this ${c.name} in your Pay 'n Spray garage (${G.garage.length}/4)`,
+          price: 0, owned: G.garage.length >= 4, disabled: G.garage.length >= 4,
+          action() {
+            G.garage.push({ type: c.type, color: c.bodyMat.color.getHex(), upgrade: c.upgrade || 0, neon: !!c.neonInstalled });
+            exitCarSilent();
+            scene.remove(c.group);
+            const idx = allCars.indexOf(c);
+            if (idx >= 0) allCars.splice(idx, 1);
+            if (c === stolenCar) stolenCar = null;
+            if (c === missionVan) missionVan = null;
+            toast(`🏠 ${c.name} tucked away in the garage!`);
+            closeShop();
+          },
+        });
+      }
+      G.garage.forEach((g, gi) => {
+        const specName = (CAR_SPECS[g.type] || {}).name || g.type;
+        items.push({
+          name: `🚙 Retrieve ${specName}`, desc: `Spawn it outside the garage — $100 delivery`, price: 100,
+          action() {
+            const slots = [[-158, 108], [-158, 128], [-178, 108], [-178, 128]];
+            const [sx, sz] = slots[gi % slots.length];
+            const nc = addCar(g.type, g.color, sx, sz, rand(-.4, .4));
+            nc.upgrade = g.upgrade || 0;
+            if (g.neon && nc.glowMat) { nc.neonInstalled = true; nc.glowMat.color.setHex(0xff2e88); nc.glowMat.opacity = .9; }
+            G.garage.splice(gi, 1);
+            toast(`🚙 ${specName} delivered outside!`);
+            sfxJingle();
+            renderShop();
+          },
+        });
+      });
       return items;
     },
   };
@@ -2025,7 +2183,27 @@ function renderPhone() {
     `🛬 Stunt landings <b>${G.stats.stunts}</b><br>` +
     `🚗 Cars carjacked <b>${G.stats.carjacks}</b><br>` +
     `🏠 Businesses owned <b>${props}</b><br>` +
-    `🏆 Achievements <b>${G.achievements.length}/${Object.keys(ACH_DEFS).length}</b>`;
+    `🏆 Achievements <b>${G.achievements.length}/${Object.keys(ACH_DEFS).length}</b><br>` +
+    `⭐ Score <b>${G.score}</b> (best ${G.bestScore})<br>` +
+    `⚡ Nitro <b>${Math.floor(G.nitro)}%</b> • 🚙 Garage <b>${G.garage.length}/4</b><br>` +
+    (ac.key === 'lucia' ? '👩 Active perk: <b>Lucia — +10% cash</b>' : '👨 Active perk: <b>Jason — −15% damage</b>');
+  // v3 leaderboard: local top runs + optional Supabase cloud board
+  const lb = localScores();
+  if (lb.length) {
+    let html = '<br>🏆 <b>Top runs (local)</b><br>';
+    lb.slice(0, 5).forEach((e, i) => { html += `${i + 1}. ⭐ ${e.score} — ${fmt$(e.money)} • 📦 ${e.packages} <i>(${e.date})</i><br>`; });
+    $('phone-stats').innerHTML += html;
+  }
+  if (CLOUD.url && CLOUD.anonKey) {
+    fetch(CLOUD.url.replace(/\/$/, '') + '/rest/v1/gc6_scores?select=player_name,score,money&order=score.desc&limit=5', {
+      headers: { apikey: CLOUD.anonKey, Authorization: 'Bearer ' + CLOUD.anonKey },
+    }).then(r => r.json()).then(rows => {
+      if (!Array.isArray(rows) || $('phone-modal').classList.contains('hidden')) return;
+      let html = '<br>☁️ <b>Cloud leaderboard</b><br>';
+      rows.forEach((e, i) => { html += `${i + 1}. ${String(e.player_name || '').replace(/[<>&"]/g, '')} — ⭐ ${e.score} • ${fmt$(e.money)}<br>`; });
+      $('phone-stats').innerHTML += html;
+    }).catch(() => {});
+  }
   const bst = $('phone-bribe').querySelector('span');
   bst.textContent = G.wanted > 0 ? `Bribe $${600 * G.wanted} ⭐×${G.wanted}` : 'Bribe cop';
   $('phone-income').querySelector('span').textContent = `Collect $${Math.floor(G.pendingIncome)}`;
@@ -2145,6 +2323,7 @@ function saveGame(show = true) {
     weaponIdx: G.weaponIdx, weaponsOwned: G.weaponsOwned, ammo: G.ammo,
     stats: G.stats, achievements: G.achievements, ownedProperties: G.ownedProperties,
     pendingIncome: G.pendingIncome, collectedPackages: G.collectedPackages,
+    score: G.score, bestScore: G.bestScore, nitro: Math.round(G.nitro), garage: G.garage, v3Story: true,
     activeKey: player.activeKey,
     playerPos: { x: +player.group.position.x.toFixed(1), z: +player.group.position.z.toFixed(1) },
     outfits,
@@ -2159,6 +2338,9 @@ function loadSaveData(d) {
   if (!d) return;
   G.money = d.money ?? 2500; G.health = d.health ?? 100; G.armor = d.armor ?? 40;
   G.hour = d.hour ?? 17.66; G.missionIdx = d.missionIdx ?? 0;
+  if (!d.v3Story && G.missionIdx >= 5) G.missionIdx = 9; // v2 free-roam save -> v3 free roam
+  G.score = d.score ?? 0; G.bestScore = d.bestScore ?? 0; G.nitro = d.nitro ?? 50;
+  G.garage = d.garage || []; G.hotStage = 0; G.bizStops = null; G.missionTimer = 0; G.rivalIdx = 0;
   G.freeReward = d.freeReward ?? 500; G.freeTarget = d.freeTarget || null; G.talked = !!d.talked;
   if (G.missionIdx === 0) G.talked = false; // dialogue timers don't survive reload — let Malik re-brief you
   G.weaponsOwned = Object.assign({ pistol: true }, d.weaponsOwned || {});
@@ -2200,7 +2382,11 @@ function loadSaveData(d) {
   else if (G.missionIdx === 2) missionTarget = { ...LOC.raceStart };
   else if (G.missionIdx === 3) missionTarget = stolenCar ? { x: stolenCar.group.position.x, z: stolenCar.group.position.z } : { x: -98, z: -146 };
   else if (G.missionIdx === 4) missionTarget = { ...LOC.safe };
-  else if (G.missionIdx >= 5) missionTarget = G.freeTarget ? { ...G.freeTarget } : randomRoadPoint();
+  else if (G.missionIdx === 5) missionTarget = { ...LOC.van };
+  else if (G.missionIdx === 6) { G.bizStops = LOC.bizStops.map(s => ({ ...s, done: false })); G.missionTimer = 150; missionTarget = { ...LOC.bizStops[0] }; }
+  else if (G.missionIdx === 7) missionTarget = { ...LOC.skyDrop };
+  else if (G.missionIdx === 8) { missionTarget = { ...LOC.raceStart }; resetRival(); }
+  else if (G.missionIdx >= 9) missionTarget = G.freeTarget ? { ...G.freeTarget } : randomRoadPoint();
   setWeapon(clamp(d.weaponIdx ?? 1, 0, WEAPONS.length - 1), true);
   G.wanted = 0; G.bust = 0;
   pushMessage('💾 Save loaded', 'Welcome back to Leonida, partner.');
@@ -2291,6 +2477,10 @@ const LOC = {
   raceStart: { x: 50, z: 148 },
   garage: GARAGE,
   safe: { x: 150, z: -96 },
+  // --- v3 story locations ---
+  van: { x: -138, z: -138 },
+  bizStops: [{ x: 57, z: -141 }, { x: 143, z: 57 }, { x: -168, z: 118 }],
+  skyDrop: { x: 318, z: -108 },
 };
 const RACE_PTS = [
   { x: 150, z: 100 }, { x: 150, z: -100 }, { x: -50, z: -150 },
@@ -2299,7 +2489,55 @@ const RACE_PTS = [
 function randomRoadPoint() {
   return { x: choice(ROADS) + rand(-3, 3), z: choice(ROADS) + rand(-3, 3) };
 }
-function setStageReward(n) { addMoney(n, '🏆 Mission complete!'); sfxJingle(); }
+function setStageReward(n) { addMoney(n, '🏆 Mission complete!'); addScore(500); sfxJingle(); cloudSubmitScore(); }
+function ensureMissionVan() {
+  if (missionVan && missionVan.health > 0) return missionVan;
+  missionVan = addCar('van', 0xf5f5f5, LOC.van.x, LOC.van.z, .6, 'parked');
+  missionVan.name = 'Hot Wheels Van';
+  return missionVan;
+}
+function ensureRival() {
+  if (rivalCar && rivalCar.health > 0) return rivalCar;
+  rivalCar = addCar('comet', 0x9d00ff, LOC.raceStart.x + 4, LOC.raceStart.z + 4, Math.PI, 'rival');
+  rivalCar.name = 'Vex — Rival Comet';
+  return rivalCar;
+}
+function resetRival() {
+  const r = ensureRival();
+  placeCar(r, LOC.raceStart.x + 4, LOC.raceStart.z + 4, Math.PI);
+  r.speed = 0; r.state = 'rival';
+  G.rivalIdx = 0;
+}
+function rivalWin() {
+  G.raceIdx = -1;
+  missionTarget = { ...LOC.raceStart };
+  resetRival();
+  banner('VEX WINS! 😤', '#ff5252');
+  say("Vex reached the finish first! Head back to the purple start marker and run it again.", 4500);
+  beep(220, .4, 'sawtooth', .14);
+}
+function updateRival(dt) {
+  if (G.missionIdx !== 8 || G.raceIdx < 0 || !rivalCar || rivalCar.state !== 'rival') return;
+  if (rivalCar.health <= 0) {
+    rivalCar.state = 'parked'; rivalCar.speed = 0;
+    toast("💥 Vex's Comet is wrecked — the road is yours!");
+    return;
+  }
+  const t = RACE_PTS[Math.min(G.rivalIdx, RACE_PTS.length - 1)];
+  const pos = rivalCar.group.position;
+  const dx = t.x - pos.x, dz = t.z - pos.z;
+  const d = Math.hypot(dx, dz);
+  const pace = 15 + G.rivalIdx * 1.1;
+  const desired = Math.atan2(dx, dz);
+  rivalCar.yaw = angLerp(rivalCar.yaw, desired, clamp(dt * 2.2, 0, 1));
+  rivalCar.speed = lerp(rivalCar.speed, Math.abs(angDiff(desired, rivalCar.yaw)) > .8 ? 6 : pace, clamp(dt * 1.5, 0, 1));
+  moveCar(rivalCar, dt);
+  if (d < 6) {
+    G.rivalIdx++;
+    beep(520, .12, 'square', .08);
+    if (G.rivalIdx >= RACE_PTS.length) rivalWin();
+  }
+}
 function updateMissions(dt) {
   const pp = playerPos();
   let tx = missionTarget.x, tz = missionTarget.z;
@@ -2395,19 +2633,145 @@ function updateMissions(dt) {
       setBeacon(LOC.safe.x, LOC.safe.z, 0xff2e88);
       setMission('🏠 Lay Low', 'Reach the beach safehouse (pink marker, north Ocean Beach).');
       if (d < 4.5) {
-        G.missionIdx = 5;
-        G.freeTarget = randomRoadPoint(); G.freeReward = randi(350, 900);
-        missionTarget = { ...G.freeTarget };
+        G.missionIdx = 5; G.hotStage = 0;
+        missionTarget = { ...LOC.van };
         setStageReward(2000);
-        banner('FREE ROAM! 🌴', '#ff8ac2');
-        say("🌴 That's Leonida, baby! Freelance runs keep coming — pink markers = easy cash. Cause chaos or cruise the sunset. Your city now.", 6000);
+        banner('CHAPTER CLEAR! 🏆', '#69f0ae');
+        say(`🔥 MALIK: "Easy money's done. New job: a hot van full of 'imported phones' waits by the Port Warehouse, south-west. Deliver it to the airport hangar. No questions."`, 6000);
       }
       break;
-    default: // free roam deliveries forever
+    case 5: { // Hot Wheels — steal the port van, deliver to airport
+      const van = ensureMissionVan();
+      if (van.health <= 0) {
+        missionVan = null;
+        toast('💥 The van is wrecked! Malik sends another one…', 'warn');
+        break;
+      }
+      if (G.hotStage === 0) {
+        const vp = van.group.position;
+        setBeacon(vp.x, vp.z, 0xff9100);
+        missionTarget = { x: vp.x, z: vp.z };
+        setMission('🔥 Hot Wheels', 'Steal the white van by the Port Warehouse (south-west, orange marker).');
+        if (drive.car === van) {
+          G.hotStage = 1;
+          addCrime(1, 'You stole the hot van! 🚐');
+          say("Got it! Now take it to the airport hangar, north-east. Drive smooth — Vex's crew watches the roads.", 5000);
+        }
+      } else {
+        setBeacon(112, -162, 0xff9100);
+        missionTarget = { x: 112, z: -162 };
+        setMission('🔥 Hot Wheels', 'Deliver the van to the airport hangar marker (north-east).');
+        if (drive.car === van && d < 7) {
+          G.missionIdx = 6; G.hotStage = 0;
+          G.bizStops = LOC.bizStops.map(s => ({ ...s, done: false }));
+          G.missionTimer = 150;
+          missionTarget = { ...LOC.bizStops[0] };
+          van.state = 'parked';
+          setStageReward(1800);
+          banner('VAN DELIVERED! 🚐', '#ffa726');
+          say(`📱 Malik: "Phones secured. Next: my businesses owe me cash — collect from all three green markers before the timer dies: Ammu-Nation, Burger Shot, Pay 'n Spray."`, 6000);
+          exitCarSilent();
+        }
+      }
+      break;
+    }
+    case 6: { // Business War — timed 3-stop cash run
+      G.missionTimer -= dt;
+      if (!G.bizStops) G.bizStops = LOC.bizStops.map(s => ({ ...s, done: false }));
+      const stops = G.bizStops;
+      const left = stops.filter(s => !s.done).length;
+      const cur = stops.find(s => !s.done);
+      if (!cur) break;
+      if (G.missionTimer <= 0) {
+        G.missionTimer = 150;
+        stops.forEach(s => s.done = false);
+        banner('TIME UP! ⏱️', '#ff5252');
+        toast('⏱️ Time! The run restarts — hit all 3 businesses.', 'bad');
+        beep(220, .4, 'sawtooth', .14);
+        break;
+      }
+      setBeacon(cur.x, cur.z, 0x69f0ae);
+      missionTarget = cur;
+      setMission('💰 Business War', `Collect the cash — ${left} stop${left > 1 ? 's' : ''} left • ⏱ ${Math.ceil(G.missionTimer)}s. Follow the green beam!`);
+      if (d < 4.5) {
+        cur.done = true;
+        addMoney(randi(300, 600), '💰 Business cash collected');
+        beep(990, .15, 'square', .12); beep(1320, .2, 'square', .1, .08);
+        addScore(150);
+        const nxt = stops.find(s => !s.done);
+        if (!nxt) {
+          const timeBonus = Math.floor(G.missionTimer * 5);
+          G.missionIdx = 7; G.bizStops = null; G.missionTimer = 0;
+          missionTarget = { ...LOC.skyDrop };
+          setStageReward(2200 + timeBonus);
+          banner('ALL CASH COLLECTED! 💰', '#69f0ae');
+          say(`🚁 Malik: "Big money. Last job: take the white Maverick at the airport helipad and fly the package to Isla Seca, the east island. Land low at the cyan drop zone."`, 6000);
+        } else {
+          missionTarget = { ...nxt };
+          toast(`💰 Collected! ${stops.filter(s => !s.done).length} to go…`);
+        }
+      }
+      break;
+    }
+    case 7: { // Skyline — Maverick delivery to Isla Seca
+      setBeacon(LOC.skyDrop.x, LOC.skyDrop.z, 0x00e5ff);
+      missionTarget = { ...LOC.skyDrop };
+      const inHeli = drive.car && drive.car.kind === 'heli';
+      setMission('🚁 Skyline', inHeli ? 'Fly to Isla Seca (east island) and land low at the cyan drop zone.' : 'Take the white Maverick at the airport helipad (north-east), then fly to Isla Seca.');
+      if (inHeli && d < 11 && pp.y < 7) {
+        G.missionIdx = 8; G.raceIdx = -1; G.rivalIdx = 0;
+        resetRival();
+        missionTarget = { ...LOC.raceStart };
+        setStageReward(3000);
+        banner('PACKAGE DELIVERED! 🚁', '#00e5ff');
+        say(`🏁 VEX: "Heard you can drive. Beat my purple Comet around South Beach — 6 checkpoints. Try to keep up, hotshot."`, 6000);
+        exitCarSilent();
+      }
+      break;
+    }
+    case 8: { // Rival Racer — beat Vex to all 6 checkpoints
+      if (G.raceIdx < 0) {
+        setBeacon(LOC.raceStart.x, LOC.raceStart.z, 0x9d00ff);
+        missionTarget = { ...LOC.raceStart };
+        setMission('🏁 Rival Racer', 'Get to the purple marker at South Beach race start (need wheels!). Beat Vex!');
+        if (d < 5) {
+          if (!drive.car) { toast('🏎️ You need a car for the race!', 'warn'); break; }
+          G.raceIdx = 0;
+          resetRival();
+          missionTarget = { ...RACE_PTS[0] };
+          banner('RACE START! 🏁', '#9d00ff'); sfxJingle();
+          say('Beat Vex to every checkpoint! First to finish takes the $2,500 pot.', 4500);
+        }
+      } else {
+        const cp = RACE_PTS[G.raceIdx];
+        setBeacon(cp.x, cp.z, 0x9d00ff);
+        missionTarget = cp;
+        setMission(`🏁 Checkpoint ${G.raceIdx + 1}/${RACE_PTS.length}`, `Vex is heading for checkpoint ${Math.min(G.rivalIdx + 1, RACE_PTS.length)} — follow the purple beam!`);
+        if (d < 5.5) {
+          beep(990, .15, 'square', .12); beep(1320, .2, 'square', .1, .08);
+          G.raceIdx++;
+          if (G.raceIdx >= RACE_PTS.length) {
+            G.missionIdx = 9; G.raceIdx = -1;
+            if (rivalCar) rivalCar.state = 'parked';
+            G.freeTarget = randomRoadPoint(); G.freeReward = randi(500, 1000);
+            missionTarget = { ...G.freeTarget };
+            G.stats.racesWon++; unlock('race');
+            setStageReward(2500);
+            banner('YOU BEAT VEX! 🏆', '#ffd54f');
+            say("🌴 That's Leonida, baby! Story complete — freelance runs keep coming (purple markers). Cause chaos or cruise the sunset. Your city now.", 6500);
+          } else {
+            missionTarget = { ...RACE_PTS[G.raceIdx] };
+          }
+        }
+      }
+      break;
+    }
+    default: // free roam deliveries forever (v3 chapter 9)
       setBeacon(missionTarget.x, missionTarget.z, 0xba68c8);
       setMission('💼 Freelance Delivery', `Earn ${fmt$(G.freeReward)} — deliver to the purple marker.`);
       if (d < 4.5) {
         setStageReward(G.freeReward);
+        addScore(100);
         G.freeTarget = randomRoadPoint(); G.freeReward = randi(350, 1000);
         missionTarget = { ...G.freeTarget };
       }
@@ -2473,6 +2837,43 @@ function skyColorAt(hour) {
   const t = clamp((hour - a[0]) / Math.max(b[0] - a[0], .001), 0, 1);
   return _c1.copy(a[1]).lerp(b[1], t);
 }
+/* ---------------- v3 sky dressing: stars, sun & moon sprites ---------------- */
+function glowTexture(inner, outer) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  gr.addColorStop(0, inner); gr.addColorStop(1, outer);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+}
+function moonTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#e8eef7'; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.fill();
+  g.fillStyle = 'rgba(160,175,200,.55)';
+  for (const [x, y, r] of [[52, 54, 7], [74, 70, 9], [58, 80, 5], [80, 50, 6]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  return new THREE.CanvasTexture(cv);
+}
+const stars = (() => {
+  const n = 700, posArr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = rand(0, Math.PI * 2), ph = Math.acos(rand(-1, 1)), r = 740;
+    posArr[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    posArr[i * 3 + 1] = Math.abs(r * Math.cos(ph)) * (Math.random() < .85 ? 1 : -1) * .6 + 20;
+    posArr[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return pts;
+})();
+const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,244,205,1)', 'rgba(255,150,50,0)'), transparent: true, opacity: 1, depthWrite: false, fog: false }));
+sunSprite.scale.set(170, 170, 1); sunSprite.frustumCulled = false; scene.add(sunSprite);
+const moonSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(), transparent: true, opacity: 0, depthWrite: false, fog: false }));
+moonSprite.scale.set(60, 60, 1); moonSprite.frustumCulled = false; scene.add(moonSprite);
 function updateSky(dt) {
   const prevHour = G.hour;
   G.hour = (G.hour + dt * (1 / 60) * (G.fastTime ? 12 : 1)) % 24; // 1 real sec = 1 game min
@@ -2503,6 +2904,16 @@ function updateSky(dt) {
   for (const m of neonMats) m.emissiveIntensity = .8 + dark * 2.2;
   waterMat.color.set(night ? 0x2a5f8f : 0x7fd4ff);
   waterTex.offset.y -= dt * .012; waterTex.offset.x += dt * .004;
+  // v3 sky dressing follows the player
+  stars.position.copy(pp);
+  stars.material.opacity = G.rain ? 0 : dark * .95;
+  const sunDir = sunOff.clone().normalize();
+  sunSprite.position.copy(pp).addScaledVector(sunDir, 620);
+  sunSprite.material.opacity = night ? 0 : clamp(elev * 1.8, 0, 1) * (G.rain ? .2 : 1);
+  const moonDir = sunDir.clone().multiplyScalar(-1);
+  moonDir.y = Math.abs(moonDir.y) * .8 + .25; moonDir.normalize();
+  moonSprite.position.copy(pp).addScaledVector(moonDir, 620);
+  moonSprite.material.opacity = G.rain ? 0 : clamp(1 - elev * 2.4, 0, 1);
   // clouds drift
   for (const cl of clouds) { cl.position.x += dt * 1.1; if (cl.position.x > 290) cl.position.x = -290; }
   // rain follows player
@@ -2550,10 +2961,149 @@ function updateCamera(dt) {
   camera.lookAt(look);
 }
 
+/* ---------------- v3 world events: cash drops, roadblocks, stunt rings ---------------- */
+const cashDrop = { grp: null, x: 0, z: 0, life: 0, timer: 25 };
+function spawnCashDrop() {
+  const pp = playerPos();
+  let pt = randomRoadPoint();
+  for (let i = 0; i < 8 && Math.hypot(pt.x - pp.x, pt.z - pp.z) < 45; i++) pt = randomRoadPoint();
+  cashDrop.x = pt.x; cashDrop.z = pt.z;
+  cashDrop.life = 60;
+  if (!cashDrop.grp) {
+    const grp = new THREE.Group();
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 9), std(0x2e7d32, .7));
+    sack.scale.set(1, 1.15, 1); sack.position.y = 1.05; sack.castShadow = true; grp.add(sack);
+    const knot = new THREE.Mesh(new THREE.CylinderGeometry(.32, .5, .6, 8), std(0xffeb3b, .5));
+    knot.position.y = 2.25; grp.add(knot);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.3, 70, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.y = 35; grp.add(beam);
+    const spr = textSprite('💰 CASH DROP!', { fg: '#ffd54f', scale: [13, 2.6] });
+    spr.position.y = 7.5; grp.add(spr);
+    cashDrop.grp = grp;
+    scene.add(grp);
+  }
+  cashDrop.grp.position.set(pt.x, 0, pt.z);
+  cashDrop.grp.visible = true;
+  toast('💰 A cash drop landed in Leonida — follow the gold beam!');
+  pushMessage('💰 Leonida Tips', 'Cash drops glow gold. Grab them fast — they vanish in a minute.');
+}
+function clearCashDrop() { if (cashDrop.grp) cashDrop.grp.visible = false; cashDrop.life = 0; }
+const roadblock = { cars: [], cones: [], cooldown: 30, lowTimer: 0 };
+function nearestRoadVal(v) { return ROADS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a, ROADS[0]); }
+function spawnRoadblock() {
+  const pp = playerPos();
+  const car = drive.car;
+  const yaw = car ? (car.speed >= 0 ? car.yaw : car.yaw + Math.PI) : player.yaw;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let tx = pp.x + fx * 55, tz = pp.z + fz * 55;
+  const nrx = nearestRoadVal(tx), nrz = nearestRoadVal(tz);
+  let roadYaw;
+  if (Math.abs(nrx - tx) <= Math.abs(nrz - tz)) { tx = nrx; roadYaw = 0; } else { tz = nrz; roadYaw = Math.PI / 2; }
+  const perp = roadYaw + Math.PI / 2;
+  roadblock.cars = [];
+  for (const off of [-4.2, 0, 4.2]) {
+    const c = addCar('police', 0xffffff, tx + Math.sin(perp) * off, tz + Math.cos(perp) * off, perp + rand(-.15, .15), 'roadblock');
+    roadblock.cars.push(c);
+  }
+  roadblock.cones = [];
+  for (const off of [-7, 7]) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.1, 10), std(0xff6d00, .6));
+    cone.position.set(tx + Math.sin(perp) * off, .55, tz + Math.cos(perp) * off);
+    cone.castShadow = true;
+    scene.add(cone);
+    roadblock.cones.push(cone);
+  }
+  roadblock.cooldown = 45;
+  toast('🚧 LSPD ROADBLOCK ahead! Smash through or run!', 'warn');
+  beep(180, .35, 'sawtooth', .14);
+}
+function clearRoadblock() {
+  for (const c of roadblock.cars) {
+    if (c.state !== 'roadblock' || c === drive.car) continue;
+    scene.remove(c.group);
+    const i = allCars.indexOf(c);
+    if (i >= 0) allCars.splice(i, 1);
+  }
+  for (const cone of roadblock.cones) scene.remove(cone);
+  roadblock.cars = []; roadblock.cones = [];
+  roadblock.lowTimer = 0;
+}
+const stuntRings = [];
+{
+  const ringDefs = [
+    { x: 186, y: 5, z: 56 }, { x: 100, y: 4, z: -150 }, { x: -50, y: 26, z: -50 },
+    { x: 150, y: 4, z: -30 }, { x: 300, y: 4, z: -92 }, { x: 368, y: 5, z: 128 },
+  ];
+  for (const rd of ringDefs) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00b8d4, emissiveIntensity: 1.6, roughness: .4 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3, .32, 10, 28), mat);
+    ring.position.set(rd.x, rd.y, rd.z);
+    scene.add(ring);
+    stuntRings.push({ mesh: ring, mat, x: rd.x, y: rd.y, z: rd.z, active: true, timer: 0 });
+  }
+}
+function updateStuntRings(dt) {
+  const pp = playerPos();
+  const fast = drive.car && (drive.car.airborne || drive.car.kind === 'heli' || Math.abs(drive.car.speed) > 13);
+  for (const r of stuntRings) {
+    r.mesh.rotation.z += dt * .8;
+    r.mesh.rotation.y += dt * .3;
+    if (!r.active) {
+      r.timer -= dt;
+      if (r.timer <= 0) { r.active = true; r.mesh.visible = true; }
+      continue;
+    }
+    if (fast && Math.hypot(pp.x - r.x, pp.y - r.y, pp.z - r.z) < 3.4) {
+      r.active = false; r.timer = 45; r.mesh.visible = false;
+      addMoney(300, '🌀 Stunt ring!');
+      addScore(500);
+      beep(1320, .18, 'square', .12); beep(1760, .25, 'square', .1, .07);
+    }
+  }
+}
+function updateWorldEvents(dt) {
+  if (!drive.car) nitroFlames.visible = false;
+  const pp = playerPos();
+  if (cashDrop.life > 0) {
+    cashDrop.life -= dt;
+    if (cashDrop.grp) cashDrop.grp.rotation.y += dt * 1.2;
+    const d = Math.hypot(pp.x - cashDrop.x, pp.z - cashDrop.z);
+    if (d < 3.2) {
+      addMoney(randi(600, 1500), '💰 Cash drop!');
+      addScore(250);
+      sfxJingle();
+      clearCashDrop();
+      cashDrop.timer = rand(70, 120);
+    } else if (cashDrop.life <= 0) {
+      clearCashDrop();
+      cashDrop.timer = rand(40, 80);
+      toast('💰 The cash drop expired… LSPD grabbed the money.');
+    }
+  } else {
+    cashDrop.timer -= dt;
+    if (cashDrop.timer <= 0) spawnCashDrop();
+  }
+  roadblock.cooldown -= dt;
+  if (G.wanted >= 3 && drive.car && roadblock.cars.length === 0 && roadblock.cooldown <= 0) spawnRoadblock();
+  if (roadblock.cars.length) {
+    if (G.wanted < 3) {
+      roadblock.lowTimer += dt;
+      if (roadblock.lowTimer > 3) clearRoadblock();
+    } else roadblock.lowTimer = 0;
+    if (roadblock.cars.length) {
+      for (const c of roadblock.cars) {
+        if (c.state === 'roadblock' && Math.hypot(c.group.position.x - pp.x, c.group.position.z - pp.z) > 140) { clearRoadblock(); break; }
+      }
+    }
+  }
+  updateStuntRings(dt);
+}
+
 /* ---------------- Minimap ---------------- */
 const mmCtx = $('minimap').getContext('2d');
 function drawMinimap() {
-  const S = 340, c = S / 2, view = 105; // world units across
+  const S = 340, c = S / 2, view = G.mapZoom ? 240 : 105; // world units across (Z toggles zoom)
   const scale = S / view;
   const pp = playerPos();
   const X = wx => c + (wx - pp.x) * scale;
@@ -2623,6 +3173,14 @@ function drawMinimap() {
     mmCtx.beginPath(); mmCtx.arc(X(car.group.position.x), Y(car.group.position.z), 5.5, 0, 7); mmCtx.fill();
     mmCtx.strokeStyle = '#fff'; mmCtx.lineWidth = 1.5; mmCtx.stroke();
   }
+  // v3: cash drop + roadblock markers
+  if (cashDrop.life > 0) {
+    mmCtx.fillStyle = '#ffd54f';
+    mmCtx.beginPath(); mmCtx.arc(X(cashDrop.x), Y(cashDrop.z), 6, 0, 7); mmCtx.fill();
+    mmCtx.strokeStyle = '#fff'; mmCtx.lineWidth = 1.5; mmCtx.stroke();
+  }
+  mmCtx.fillStyle = '#ff5252';
+  for (const c of roadblock.cars) if (c.state === 'roadblock') { mmCtx.beginPath(); mmCtx.arc(X(c.group.position.x), Y(c.group.position.z), 5, 0, 7); mmCtx.fill(); }
   // mission target (pulsing pink)
   const pulse = 7 + Math.sin(performance.now() * .008) * 2.5;
   const mx = X(missionTarget.x), my = Y(missionTarget.z);
@@ -2753,6 +3311,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF' && !G.paused && !G.ended && !G.modalOpen && !G.photoMode) { drive.car ? exitCar() : enterCar(nearestCar(4.4)); }
   if (e.code === 'KeyH' && drive.car && !G.modalOpen) sfxHorn();
   if (e.code === 'KeyR') cycleRadio();
+  if (e.code === 'KeyZ') { G.mapZoom = !G.mapZoom; toast(G.mapZoom ? '🗺️ Map zoomed out' : '🗺️ Map zoomed in'); }
   if (e.code === 'Space' && !drive.car && player.grounded && !player.swimming && !G.paused && !G.ended && !G.modalOpen && !G.photoMode) {
     player.velY = 8.5; player.grounded = false; beep(300, .08, 'sine', .06);
   }
@@ -2982,6 +3541,9 @@ function animate() {
     updatePoliceHeli(dt);
     updateActivities(dt);
     updateMissions(dt);
+    updateRival(dt);
+    updateSkids(dt);
+    updateWorldEvents(dt);
     updateGarage(dt);
     updatePickups(dt);
     updateSky(dt);

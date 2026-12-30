@@ -11,6 +11,25 @@ no installs. Just open it and play.
 
 > Fan-made tribute made for fun. Not affiliated with Rockstar Games or Take-Two Interactive.
 
+## 🆕 v3.0 — "5-Day Sprint" update
+
+Story chapters 5–8: **Hot Wheels** (steal the port van), **Business War** (timed
+3-business cash run), **Skyline** (Maverick delivery to Isla Seca) and **Rival
+Racer** (beat Vex's purple Comet AI over 6 checkpoints), then endless freelance.
+
+Driving feel: **nitro** boost with flame exhausts, **drift scoring** with skid
+marks + tire smoke, and a speedo nitro gauge. World events: **cash drops** with
+gold beams, **LSPD roadblocks** at 3+ stars, and **stunt rings** to smash for
+cash. Store cars in your **Pay 'n Spray garage** (Customs menu, max 4) and
+retrieve them later. Sky polish: **stars, sun & moon sprites**, pedestrians
+head home at night, and a **map zoom** (`Z`). Lucia/Jason gain perks
+(**+10% cash** / **−15% damage**), plus a persistent **score** with a local
+leaderboard in the phone (`P`). Optional **Supabase cloud leaderboard**:
+see `supabase/gc6_leaderboard.sql`.
+
+> Sprint managed in Linear (project "Grand City VI — Leonida Mod", issues
+> RSP-5/6/7). V2 saves auto-migrate (old free-roam → new chapter 9).
+
 ## ▶️ How to play
 
 Serve the folder with any static server and open the page:
@@ -27,7 +46,9 @@ python3 -m http.server 8000
 | Key | Action |
 |---|---|
 | `W A S D` / Arrows | Move / drive (boat: throttle+steer · heli: W climb, S descend) |
-| `Shift` | Sprint / boost |
+| `Shift` | Sprint / boost (cars burn nitro ⚡ — grab blue canisters!) |
+| `Space` + steer (driving) | Handbrake drift — bank points & cash 🌀 |
+| `Z` | Minimap zoom toggle 🗺️ |
 | `F` | Enter / exit vehicle (steal traffic cars, boats & the Maverick!) |
 | `E` | Shop / interact (pads on the ground) |
 | `TAB` | Switch between **Lucia & Jason** 👥 |
