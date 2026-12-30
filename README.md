@@ -1,4 +1,4 @@
-# RsCraft — Minecraft-Style Modded Sandbox 🚀 (v1.1)
+# RsCraft — Minecraft-Style Modded Sandbox 🚀 (v2.0)
 
 ආයුබොවන්! 👋 මේක browser එකෙන්ම සෙල්ලම් කරන්න පුළුවන්, Minecraft vibe එකෙන් හදපු **voxel sandbox game** එකක් — mod ගොඩක් එක්ක!
 
@@ -12,7 +12,7 @@
 | **Space** | පනින්න / පිහිනන්න / fly-up |
 | **Shift** | Sprint (fly කරනකොට පහලට) |
 | **Left Click (hold)** | Block කඩන්න / Mob එකට පහර දෙන්න |
-| **Right Click (hold)** | Block තියන්න — Bed/Chest/Melon/Cake උඩ නම් ඒකේ වැඩේ කරයි (නිදාගන්න / loot / කන්න) |
+| **Right Click (hold)** | Block තියන්න / Bed නිදාගන්න / Chest loot / Furnace smelt UI / කෑම කන්න (අතේ තියෙන Melon/Cake) |
 | **1–9 / Mouse Wheel** | Hotbar එකෙන් block එක තෝරන්න |
 | **E** | 🎒 Inventory + Crafting + Achievements |
 | **F** | 🕊 Fly Mod toggle |
@@ -39,13 +39,24 @@
 - 🌅 **Day/night cycle** — සුර්යා, සඳු, තරු, sunset පාට අහස, හතුරු clouds
 - 🗺 **Minimap** එක + F3 debug panel එක
 - 💾 **Save / Continue + Auto-save** — localStorage එකේ world එක save වෙනවා
-- 🏆 **Achievements 13ක්** — diamond හම්බුණාද, ගෙයක් හැදුවද, zombie එකක් මැරුවද... බලන්න E ඔබලා!
-- 🎒 **Inventory (E)** + 🔨 **Crafting recipes**
+- 🏆 **Achievements 17ක්** — diamond හම්බුණාද, ගෙයක් හැදුවද, zombie එකක් මැරුවද... බලන්න E ඔබලා!
+- 🎒 **Inventory (E)** + 🔨 **Crafting recipes** (Survival එකේ costs එක්ක)
+- ⚔️ **Survival Mode** — gather & craft: mined blocks inventory එකට, hunger system එක, Pickaxe/Sword/Axe tools, stone කඩන්න pickaxe ඕනේ
+- 🔥 **Furnace Smelting** — Sand→Glass, Clay→Terracotta, Log→Coal... (fuel යනවා survival වල)
+- 💧 **Liquid flow** — placed water/lava ගලා යනවා, waterfalls හැදෙනවා
+- 🐉 **Ender Dragon boss** — summon කරලා fight කරන්න, මැරුවොත් +5 Diamond Blocks!
+- 🦋 **Butterflies** + ambient life
 - 🔊 Synthesized sound effects (external audio files නෑ)
 
 ## 🧪 Mods Menu (M ඔබන්න)
 
-Fly 🕊, Jetpack 🚀, Speed Boots ⚡, Mega Jump 🦘, Super Punch ✊, Night Vision 🌙, X-Ray 💎, Rainbow Trail 🌈, Bounce Shoes 🤸, Lucky World 🍀, Weather 🌧, Fast Time ⏰ — plus එකපාරට කරන්න දේවල්: **Diamond Rain**, **TNT Rain**, Mob Party, වැස්ස, Screenshot, දවස/රෑ වෙනස් කිරීම...
+Fly 🕊, Jetpack 🚀, Speed Boots ⚡, Mega Jump 🦘, Super Punch ✊, Night Vision 🌙, X-Ray 💎, Rainbow Trail 🌈, Bounce Shoes 🤸, Lucky World 🍀, Weather 🌧, Fast Time ⏰ — plus එකපාරට කරන්න දේවල්: **Diamond Rain**, **TNT Rain**, **🐉 Summon Dragon**, Mob Party, වැස්ස, Screenshot, දවස/රෑ වෙනස් කිරීම...
+
+## ⚔️ Game Modes
+
+Pause menu එකේ **Game Mode** වෙනස් කරන්න පුළුවන්:
+- 🎨 **Creative** (default) — unlimited blocks, fly mods... නිදහසේ හදන්න
+- ⚔️ **Survival** — blocks කඩලා collect කරන්න, hunger එක manage කරන්න (Melon/Cake කන්න), Pickaxe/Sword/Axe craft කරන්න, Furnace වල smelt කරන්න (fuel යනවා), stone වර්ග කඩන්න pickaxe ඕනේ, hotbar එකේ counts පේනවා
 
 ## 🛠 Tech
 
