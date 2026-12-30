@@ -714,6 +714,10 @@ policeHeli.group.add(heliSpot);
     ['muscle', 0xff8a00, 52, 88, 0], ['sedan', 0x69f0ae, -146, 30, Math.PI], ['suv', 0xffffff, 96, -52, -Math.PI / 2],
     ['sedan', 0x2979ff, -52, 140, 0], ['muscle', 0x7c4dff, 140, -96, Math.PI], ['suv', 0x37474f, 4, 96, Math.PI / 2],
     ['comet', 0x00e676, -140, -52, 0], ['taxi', 0xffd600, 148, 60, 0], ['sedan', 0xff5252, -96, 148, Math.PI / 2],
+    // v3.1 Day 1: more street life
+    ['sedan', 0x8e24aa, 54, -20, 0], ['suv', 0x00695c, -96, 24, Math.PI / 2], ['muscle', 0xad1457, 96, 44, 0],
+    ['taxi', 0xffd600, -54, -120, Math.PI], ['comet', 0x00bfa5, 4, 120, Math.PI], ['van', 0xb0bec5, 146, -158, 0],
+    ['sedan', 0xff7043, -146, -84, Math.PI], ['suv', 0x5d4037, 54, 124, 0],
   ];
   for (const [t, c, x, z, y] of parkedDefs) addCar(t, c, x, z, y);
   stolenCar = allCars.find(c => Math.abs(c.group.position.x + 98) < 1 && Math.abs(c.group.position.z + 146) < 1);
@@ -746,6 +750,76 @@ rebuildTraffic();
 const homeBoat = addBoat(0xff2e88, 221, 34, Math.PI / 2);
 addBoat(0x00bcd4, 223, -118, Math.PI / 2);
 const airportHeli = addHeli(0xffffff, 114, -164, .7, .2);
+
+/* ---------------- v3.1 Day 1: city life props + airport airliner ---------------- */
+function makeBench(x, z, yaw) {
+  const g = new THREE.Group();
+  const wood = std(0x8d6e63, .8), iron = std(0x263238, .5, .5);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, .12, .6), wood); seat.position.y = .62; seat.castShadow = true; g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.4, .55, .1), wood); back.position.set(0, 1.02, -.3); back.rotation.x = -.18; back.castShadow = true; g.add(back);
+  for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.14, .62, .55), iron); leg.position.set(sx * 1.05, .31, 0); g.add(leg); }
+  g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g);
+}
+function makeHydrant(x, z) {
+  const g = new THREE.Group();
+  const red = std(0xd32f2f, .5, .3);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, .85, 10), red); body.position.y = .42; body.castShadow = true; g.add(body);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(.26, 10, 8), red); top.position.y = .88; g.add(top);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .2, 8), std(0xffeb3b, .5)); cap.position.y = 1.05; g.add(cap);
+  g.position.set(x, 0, z); scene.add(g);
+}
+function makeBin(x, z) {
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(.45, .4, 1, 12), std(0x2e7d32, .6, .2));
+  bin.position.set(x, .5, z); bin.castShadow = true; scene.add(bin);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .12, 12), std(0x1b5e20, .6, .2));
+  lid.position.set(x, 1.05, z); scene.add(lid);
+}
+function makeUmbrella(x, z, color) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.5, 8), std(0xf5f5f5, .4, .4));
+  pole.position.y = 1.25; pole.rotation.z = rand(-.12, .12); g.add(pole);
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.8, .8, 10), std(color, .7));
+  canopy.position.y = 2.45; canopy.castShadow = true; g.add(canopy);
+  const towel = new THREE.Mesh(new THREE.BoxGeometry(1, .06, 1.9), std(color, .9));
+  towel.position.set(rand(-1.6, 1.6), .08, rand(-1.2, 1.2)); towel.rotation.y = rand(0, 3); towel.receiveShadow = true; g.add(towel);
+  g.position.set(x, .25, z); scene.add(g);
+}
+for (const bz of [-140, -90, -40, 10, 60, 110, 160]) makeBench(156, bz, Math.PI / 2); // beach promenade, facing the ocean
+for (const [hx, hz] of [[54, 54], [-46, 54], [54, -46], [-46, -96], [104, 54], [-96, -46], [104, -146], [-146, 104]]) makeHydrant(hx, hz);
+for (const [bx, bz] of [[61, -138], [147, 60], [-139, 60], [154, -92], [-151, 124], [104, 104]]) makeBin(bx, bz);
+for (const [ux, uz, uc] of [[172, -120, 0xff2e88], [180, -60, 0x00b0ff], [175, 0, 0xffeb3b], [188, 40, 0x69f0ae], [170, 90, 0xff7043], [195, -20, 0xba68c8], [182, 140, 0x00e5ff], [190, -150, 0xff5252], [168, 150, 0x7c4dff], [196, 80, 0x26a69a]]) makeUmbrella(ux, uz, uc);
+{ // parked airliner at the airport
+  const plane = new THREE.Group();
+  const white = std(0xf5f7fa, .35, .3), accent = std(0xff2e88, .4, .3);
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 24, 18), white);
+  fus.rotation.x = Math.PI / 2; fus.position.y = 3.4; fus.castShadow = true; plane.add(fus);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 12), white);
+  nose.position.set(0, 3.4, 12); nose.castShadow = true; plane.add(nose);
+  const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(2.1, .8, 5, 18), white);
+  tailCone.rotation.x = Math.PI / 2; tailCone.position.set(0, 3.9, -14); tailCone.castShadow = true; plane.add(tailCone);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(26, .45, 3.4), white);
+  wing.position.set(0, 3.1, 1.5); wing.castShadow = true; plane.add(wing);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.35, .8, 20), accent);
+  stripe.position.set(0, 3.3, 0); plane.add(stripe);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(.4, 4.6, 3.2), accent);
+  fin.position.set(0, 7.2, -15.5); fin.castShadow = true; plane.add(fin);
+  const hstab = new THREE.Mesh(new THREE.BoxGeometry(9, .35, 2.2), white);
+  hstab.position.set(0, 5.2, -16); plane.add(hstab);
+  for (const sx of [-6.5, 6.5]) {
+    const eng = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, 3.4, 12), std(0x37474f, .4, .5));
+    eng.rotation.x = Math.PI / 2; eng.position.set(sx, 2.6, 2.6); eng.castShadow = true; plane.add(eng);
+  }
+  for (const [wx, wz] of [[0, 9], [-1.6, -1], [1.6, -1]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, .5, 12), std(0x141414, .9));
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, .8, wz); plane.add(wheel);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 2.2, 8), std(0x90a4ae, .4, .6));
+    leg.position.set(wx, 2, wz); plane.add(leg);
+  }
+  plane.position.set(142, 0, -180);
+  plane.rotation.y = .45;
+  scene.add(plane);
+  colliders.push({ x: 142, z: -180, hw: 6, hd: 13, h: 6 });
+}
 
 /* ---------------- Pedestrians ---------------- */
 const peds = [];
@@ -1582,7 +1656,8 @@ function updatePeds(dt) {
       }
       continue;
     }
-    let tx, tz, spd = ped.speed;
+    const rush = (G.hour >= 7 && G.hour < 9) || (G.hour >= 17 && G.hour < 19);
+    let tx, tz, spd = ped.speed * (rush ? 1.3 : 1); // v3.1 Day 1: rush-hour hustle
     const dToPlayer = Math.hypot(pp.x - pos.x, pp.z - pos.z);
     if (ped.flee > 0) {
       ped.flee -= dt;
